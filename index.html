@@ -1,0 +1,3137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INNOVATION WORLD | متحف الاختراعات والتكنولوجيا</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --navy: #060d1f;
+      --navy-mid: #0c1836;
+      --graphite: #121722;
+      --silver: #cbd5e1;
+      --cyan: #22d3ee;
+      --cyan-glow: rgba(34, 211, 238, 0.35);
+      --violet: #8b5cf6;
+      --white: #f8fafc;
+      --panel-bg: rgba(8, 15, 34, 0.84);
+      --panel-border: rgba(34, 211, 238, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--navy);
+      color: var(--white);
+      font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(34, 211, 238, 0.06);
+    }
+
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #0e1d42 0%, #050a18 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      transition: opacity 0.6s ease;
+    }
+
+    #loading-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loader-ring {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 3px solid rgba(34, 211, 238, 0.15);
+      border-top-color: var(--cyan);
+      border-right-color: var(--violet);
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .progress-track {
+      width: 280px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--violet));
+      transition: width 0.25s ease;
+    }
+
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 36px 48px;
+      background: linear-gradient(180deg, rgba(5, 10, 24, 0.65) 0%, rgba(5, 10, 24, 0.22) 45%, rgba(5, 10, 24, 0.88) 100%);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    #start-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.03);
+    }
+
+    .start-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 99px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      color: var(--cyan);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .author-tag {
+      color: var(--silver);
+      font-size: 0.95rem;
+      background: rgba(12, 24, 54, 0.72);
+      padding: 6px 16px;
+      border-radius: 99px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .start-hero {
+      max-width: 680px;
+      margin: auto 0;
+      text-align: right;
+      background: rgba(5, 10, 24, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 28px 34px;
+      border-radius: 20px;
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-en {
+      font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.6);
+    }
+
+    .hero-ar {
+      font-size: clamp(2.2rem, 4.8vw, 3.8rem);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 60%, #22d3ee 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+      font-size: clamp(1rem, 1.5vw, 1.25rem);
+      color: var(--silver);
+      line-height: 1.8;
+      margin-bottom: 28px;
+      max-width: 620px;
+    }
+
+    .start-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .btn {
+      font-family: 'Cairo', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 12px 26px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      color: #031124;
+      font-size: 1.1rem;
+      padding: 14px 36px;
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.45);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 38px rgba(34, 211, 238, 0.7);
+    }
+
+    .btn-secondary {
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+    }
+
+    .btn-sm {
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      border-radius: 9px;
+    }
+
+    .start-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      color: #94a3b8;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: none;
+    }
+
+    #hud.active {
+      display: block;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .room-banner {
+      padding: 12px 20px;
+      border-radius: 14px;
+      min-width: 260px;
+      pointer-events: auto;
+    }
+
+    .room-label {
+      font-size: 0.75rem;
+      color: var(--cyan);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .room-title-ar {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--white);
+    }
+
+    .room-title-en {
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--white);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .volume-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      padding: 6px 12px;
+      border-radius: 10px;
+    }
+
+    .volume-wrap input[type="range"] {
+      width: 68px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 10px;
+      height: 10px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      transition: all 0.15s ease;
+    }
+
+    #crosshair.target {
+      width: 18px;
+      height: 18px;
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.25);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+
+    #interact-prompt {
+      position: absolute;
+      top: 57%;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 22px;
+      border-radius: 99px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--white);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    #interact-prompt.visible {
+      display: inline-flex;
+    }
+
+    .key-cap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 7px;
+      background: var(--cyan);
+      color: #041226;
+      font-weight: 900;
+      font-size: 0.9rem;
+    }
+
+    .hud-bottom {
+      position: absolute;
+      bottom: 18px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+
+    .objective-panel {
+      padding: 12px 18px;
+      border-radius: 14px;
+      max-width: 380px;
+      pointer-events: auto;
+    }
+
+    .objective-title {
+      font-size: 0.78rem;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .objective-text {
+      font-size: 0.92rem;
+      color: var(--white);
+      line-height: 1.5;
+    }
+
+    .tour-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tour-progress {
+      font-size: 0.8rem;
+      color: var(--silver);
+      margin-right: auto;
+    }
+
+    .minimap-card {
+      padding: 10px;
+      border-radius: 14px;
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .minimap-label {
+      font-size: 0.75rem;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    #minimap-canvas {
+      border-radius: 8px;
+      background: #050b1a;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .controls-hint {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 18px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      color: var(--silver);
+      white-space: nowrap;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(3, 7, 18, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 720px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 20px;
+      padding: 28px 32px;
+      position: relative;
+      animation: modalIn 0.22s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+
+    .modal-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--white);
+    }
+
+    .modal-subtitle {
+      font-size: 0.9rem;
+      color: var(--cyan);
+      margin-top: 2px;
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--white);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .close-btn:hover {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: #ef4444;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .info-chip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .info-chip-label {
+      font-size: 0.76rem;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .info-chip-val {
+      font-size: 0.95rem;
+      color: var(--white);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .info-section {
+      margin-bottom: 16px;
+    }
+
+    .info-section h4 {
+      font-size: 1rem;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .info-section p {
+      font-size: 0.96rem;
+      line-height: 1.8;
+      color: #e2e8f0;
+    }
+
+    .demo-controls {
+      background: rgba(34, 211, 238, 0.06);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .demo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .demo-row label {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .demo-row input[type="range"] {
+      flex: 1;
+      min-width: 140px;
+      accent-color: var(--cyan);
+    }
+
+    .comp-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .comp-tab {
+      padding: 8px 14px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--white);
+      cursor: pointer;
+      font-family: 'Cairo', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .comp-tab.active {
+      background: var(--cyan);
+      color: #031124;
+      border-color: var(--cyan);
+    }
+
+    .quiz-option {
+      width: 100%;
+      text-align: right;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--white);
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: 0.2s;
+    }
+
+    .quiz-option:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+    }
+
+    .quiz-option.correct {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #10b981;
+      color: #a7f3d0;
+    }
+
+    .quiz-option.wrong {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+
+    .quiz-feedback {
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      margin-top: 10px;
+      font-size: 0.94rem;
+      line-height: 1.7;
+    }
+
+    #pause-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(4, 9, 22, 0.78);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #pause-overlay.open {
+      display: flex;
+    }
+
+    .pause-card {
+      width: 100%;
+      max-width: 440px;
+      border-radius: 20px;
+      padding: 30px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    #fullmap-canvas {
+      width: 100%;
+      max-width: 620px;
+      height: auto;
+      border-radius: 14px;
+      background: #050b1a;
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      display: block;
+      margin: 0 auto 14px;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      font-size: 0.85rem;
+      color: var(--silver);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin-left: 5px;
+    }
+
+    @media (max-width: 900px) {
+      .controls-hint { display: none; }
+      #start-screen { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="webgl-container"></div>
+
+  <div id="loading-screen">
+    <div class="loader-ring"></div>
+    <div style="font-size: 1.3rem; font-weight: 800; color: var(--cyan);">INNOVATION WORLD</div>
+    <div style="font-size: 0.95rem; color: var(--silver);">جاري تشييد متحف الاختراعات والتكنولوجيا ثلاثي الأبعاد...</div>
+    <div class="progress-track">
+      <div class="progress-fill" id="loading-fill"></div>
+    </div>
+  </div>
+
+  <div id="start-screen">
+    <div class="start-header">
+      <div class="badge-pill">تجربة متحفية ثلاثية الأبعاد تفاعلية بالكامل</div>
+      <div class="author-tag">تصميم وتطوير: منه الله أحمد حسني — Menna Allah Ahmed Hosny</div>
+    </div>
+
+    <div class="start-hero">
+      <div class="hero-en">INNOVATION WORLD</div>
+      <h1 class="hero-ar">متحف الاختراعات والتكنولوجيا</h1>
+      <p class="hero-sub">
+        رحلة عبر تاريخ الإبداع البشري من أول اختراع إلى تكنولوجيا المستقبل.
+        تجول بحرية في مبنى معماري متصل يضم سبع قاعات عرض، وافتح الأبواب الفعلية، واستكشف المعروضات والتجارب العلمية الحية.
+      </p>
+      <div class="start-actions">
+        <button class="btn btn-primary" id="btn-enter-museum">ادخل المتحف</button>
+        <button class="btn btn-secondary" id="btn-about-museum">نبذة عن المتحف</button>
+        <button class="btn btn-secondary" id="btn-controls-guide">طريقة التحكم</button>
+      </div>
+    </div>
+
+    <div class="start-footer">
+      <span>المشروع: INNOVATION WORLD | متحف الاختراعات والتكنولوجيا</span>
+      <span>المنصة: حاسوب مكتبي — منظور الشخص الأول (WASD + Mouse + E)</span>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div class="hud-top">
+      <div class="room-banner glass-panel">
+        <div class="room-label">الموقع الحالي</div>
+        <div class="room-title-ar" id="hud-room-ar">الساحة الخارجية للمتحف</div>
+        <div class="room-title-en" id="hud-room-en">Museum Exterior Courtyard</div>
+      </div>
+
+      <div class="hud-controls">
+        <button class="icon-btn" id="btn-hud-tour">الجولة الإرشادية</button>
+        <button class="icon-btn" id="btn-hud-map">خريطة المتحف (M)</button>
+        <button class="icon-btn" id="btn-hud-quiz">الاختبار المعرفي</button>
+        <div class="volume-wrap">
+          <button class="icon-btn" id="btn-hud-audio" style="padding:4px 8px;border:none;background:transparent;">الصوت: يعمل</button>
+          <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.45" />
+        </div>
+        <button class="icon-btn" id="btn-hud-fullscreen">ملء الشاشة</button>
+        <button class="icon-btn" id="btn-hud-pause">إيقاف مؤقت</button>
+        <button class="icon-btn" id="btn-hud-exit" style="border-color: rgba(239,68,68,0.45); color: #fca5a5;">خروج</button>
+      </div>
+    </div>
+
+    <div id="crosshair"></div>
+
+    <div id="interact-prompt" class="glass-panel">
+      <span class="key-cap">E</span>
+      <span id="interact-text">اضغط E للتفاعل</span>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="objective-panel glass-panel">
+        <div class="objective-title" id="objective-title">الهدف الحالي</div>
+        <div class="objective-text" id="objective-text">توجه إلى البوابة الرئيسية واضغط E لفتح باب المتحف والدخول إلى بوابة الابتكار.</div>
+        <div class="tour-bar" id="tour-bar" style="display:none;">
+          <button class="btn btn-secondary btn-sm" id="btn-tour-prev">السابق</button>
+          <button class="btn btn-primary btn-sm" id="btn-tour-next" style="padding:6px 14px;font-size:0.85rem;">التالي</button>
+          <span class="tour-progress" id="tour-progress">1 / 7</span>
+        </div>
+      </div>
+
+      <div class="minimap-card glass-panel" id="minimap-card" title="اضغط لفتح الخريطة الكاملة">
+        <div class="minimap-label">خريطة المتحف</div>
+        <canvas id="minimap-canvas" width="180" height="150"></canvas>
+      </div>
+    </div>
+
+    <div class="controls-hint glass-panel">
+      W/A/S/D للحركة • SHIFT للجري • الفأرة للنظر • E للتفاعل وفتح الأبواب • M للخريطة • ESC للإيقاف المؤقت
+    </div>
+  </div>
+
+  <div id="pause-overlay">
+    <div class="pause-card glass-panel">
+      <h2 style="font-size:1.7rem;color:var(--cyan);font-weight:900;">تم إيقاف الجولة مؤقتاً</h2>
+      <p style="color:var(--silver);font-size:0.95rem;">اضغط على متابعة للعودة إلى الاستكشاف بمنظور الشخص الأول</p>
+      <button class="btn btn-primary" id="btn-resume">متابعة الاستكشاف</button>
+      <button class="btn btn-secondary" id="btn-pause-map">عرض خريطة المتحف</button>
+      <button class="btn btn-secondary" id="btn-pause-quiz">بدء الاختبار المعرفي (15 سؤال)</button>
+      <button class="btn btn-secondary" id="btn-pause-controls">طريقة التحكم</button>
+      <button class="btn btn-secondary" id="btn-pause-exit" style="border-color:rgba(239,68,68,0.45);color:#fca5a5;">العودة للشاشة الرئيسية</button>
+    </div>
+  </div>
+
+  <div id="modal-backdrop" class="modal-backdrop">
+    <div class="modal-box glass-panel" id="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="modal-title">عنوان النافذة</h3>
+          <div class="modal-subtitle" id="modal-subtitle"></div>
+        </div>
+        <button class="close-btn" id="btn-modal-close">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    const ROOMS_DATA = [
+      {
+        id: 'exterior',
+        nameAr: 'الساحة الخارجية للمتحف',
+        nameEn: 'Museum Exterior Courtyard',
+        bounds: { minX: -20, maxX: 20, minZ: 22.1, maxZ: 44 },
+        center: { x: 0, z: 32 },
+        color: '#1e3a5f',
+        summary: 'الواجهة المعمارية المهيبة لمتحف الابتكار والتكنولوجيا تحت إضاءة الساعة الزرقاء.'
+      },
+      {
+        id: 'room1',
+        nameAr: 'القاعة 01: بوابة الابتكار',
+        nameEn: 'Room 01: The Innovation Gate',
+        bounds: { minX: -12, maxX: 12, minZ: -10, maxZ: 22.1 },
+        center: { x: 0, z: 6 },
+        color: '#0e7490',
+        summary: 'البهو المركزي متعدد الطوابق ومنطقة الاستقبال والمدخل إلى تاريخ الإبداع البشري.'
+      },
+      {
+        id: 'room2',
+        nameAr: 'القاعة 02: بدايات الاختراع',
+        nameEn: 'Room 02: Origins of Invention',
+        bounds: { minX: -34, maxX: -12, minZ: 4, maxZ: 20 },
+        center: { x: -23, z: 12 },
+        color: '#92400e',
+        summary: 'اختراعات العصور القديمة: العجلة، الطباعة، آلات رفع المياه، وأدوات القياس والهندسة المبكرة.'
+      },
+      {
+        id: 'room3',
+        nameAr: 'القاعة 03: الثورة الصناعية',
+        nameEn: 'Room 03: The Industrial Revolution',
+        bounds: { minX: -34, maxX: -12, minZ: -14, maxZ: 4 },
+        center: { x: -23, z: -5 },
+        color: '#b45309',
+        summary: 'عصر الآلة البخارية والتروس الميكانيكية وصناعة النسيج والمصانع الحديثة.'
+      },
+      {
+        id: 'room4',
+        nameAr: 'القاعة 04: عصر الكهرباء والاتصالات',
+        nameEn: 'Room 04: Electricity & Communication',
+        bounds: { minX: 12, maxX: 34, minZ: 4, maxZ: 20 },
+        center: { x: 23, z: 12 },
+        color: '#0369a1',
+        summary: 'المصابيح الكهربائية، المولدات، التلغراف، الهاتف، المذياع، والدوائر الكهربائية التفاعلية.'
+      },
+      {
+        id: 'room5',
+        nameAr: 'القاعة 05: عصر الحواسيب والإنترنت',
+        nameEn: 'Room 05: Computers & Internet',
+        bounds: { minX: 12, maxX: 34, minZ: -14, maxZ: 4 },
+        center: { x: 23, z: -5 },
+        color: '#4338ca',
+        summary: 'من الآلات الحاسبة الميكانيكية إلى الحاسوب الشخصي ومكوناته وشبكة الإنترنت العالمية.'
+      },
+      {
+        id: 'room6',
+        nameAr: 'القاعة 06: الذكاء الاصطناعي والروبوتات',
+        nameEn: 'Room 06: AI & Robotics',
+        bounds: { minX: -24, maxX: 0, minZ: -32, maxZ: -10 },
+        center: { x: -13, z: -22 },
+        color: '#6d28d9',
+        summary: 'الأذرع الروبوتية الصناعية، الروبوتات البشرية، الرؤية الحاسوبية، والشبكات العصبية.'
+      },
+      {
+        id: 'room7',
+        nameAr: 'القاعة 07: تكنولوجيا المستقبل',
+        nameEn: 'Room 07: The Future of Technology',
+        bounds: { minX: 0, maxX: 24, minZ: -32, maxZ: -10 },
+        center: { x: 13, z: -22 },
+        color: '#0f766e',
+        summary: 'استكشاف الفضاء، الأقمار الصناعية، الطاقة المتجددة، النقل فائق السرعة، والواقع الافتراضي.'
+      }
+    ];
+
+    const EXHIBITS_CATALOG = [
+      {
+        id: 'compass', roomId: 'room1', x: -7, z: 15, type: 'compass',
+        nameAr: 'البوصلة المغناطيسية', nameEn: 'Magnetic Compass',
+        period: 'نحو القرن الثاني قبل الميلاد – القرن الحادي عشر الميلادي',
+        inventor: 'مخترعون صينيون قدامى (تطورت لاحقاً في الملاحة العربية والأوروبية)',
+        how: 'تعتمد على إبرة ممغنطة حرة الحركة تصطف مع المجال المغناطيسي للأرض لتحديد الاتجاهات الجغرافية بدقة.',
+        impact: 'أحدثت ثورة في الملاحة البحرية والبرية ومكنت من رسم الخرائط واكتشاف طرق التجارة العالمية.'
+      },
+      {
+        id: 'astrolabe', roomId: 'room1', x: 7, z: 15, type: 'astrolabe',
+        nameAr: 'الإسطرلاب الفلكي', nameEn: 'The Astrolabe',
+        period: 'العصر الهلنستي وازدهر في العصر الذهبي الإسلامي',
+        inventor: 'تطور عبر مساهمات إغريقية ثم تطوير علمي واسع لعلماء مثل الفزاري ومريم الإسطرلابية',
+        how: 'أداة فلكية ميكانيكية تمثل إسقاطاً للقبة السماوية لقياس ارتفاع الشمس والنجوم وتحديد الوقت وخطوط العرض.',
+        impact: 'كان بمثابة حاسوب فلكي محمول اعتمد عليه الفلكيون والملاحون لقرون طويلة.'
+      },
+      {
+        id: 'sundial', roomId: 'room1', x: -7, z: 2, type: 'sundial',
+        nameAr: 'المزولة الشمسية', nameEn: 'Ancient Sundial',
+        period: 'الألفية الثانية قبل الميلاد (مصر وبابل القديمتان)',
+        inventor: 'حضارات مصر القديمة وبلاد الرافدين',
+        how: 'يُلقي مؤشر مائل (عقرب المزولة) بظله على قرص مدرّج تتحرك عليه إشارة الظل تبعاً لموضع الشمس في السماء.',
+        impact: 'أسست فكرة تقسيم اليوم إلى ساعات منظمة ومهدت لتطور علم قياس الزمن.'
+      },
+      {
+        id: 'abacus', roomId: 'room1', x: 7, z: 2, type: 'abacus',
+        nameAr: 'المعداد الحسابي', nameEn: 'The Abacus',
+        period: 'العصور القديمة (بلاد الرافدين والصين واليونان)',
+        inventor: 'اختراع تراكمي عبر حضارات قديمة متعددة',
+        how: 'إطار خشبي يحمل قضباناً تنزلق عليها خرزات تمثل القيم العددية للآحاد والعشرات والمئات لإجراء العمليات الحسابية.',
+        impact: 'يعد أول أداة حسابية ملموسة في التاريخ ومهّد لمفهوم المعالجة الرقمية للأرقام.'
+      },
+      {
+        id: 'writing_scroll', roomId: 'room1', x: 0, z: 12, type: 'scroll',
+        nameAr: 'تكنولوجيا الكتابة والبردي', nameEn: 'Early Writing & Papyrus',
+        period: 'نحو 3200 – 3000 قبل الميلاد',
+        inventor: 'المصريون القدماء والسومريون',
+        how: 'استخدام سيقان نبات البردي المنسوجة والمكبوّسة لتكوين صحائف متينة يُكتب عليها بالحبر والقلم لتوثيق المعرفة.',
+        impact: 'حفظت العلوم والأدب والقوانين عبر الأجيال ونقلت المعرفة البشرية من الذاكرة الشفهية إلى السجل المكتوب.'
+      },
+
+      {
+        id: 'wheel', roomId: 'room2', x: -28, z: 16, type: 'wheel',
+        nameAr: 'العجلة القديمة', nameEn: 'The Ancient Wheel',
+        period: 'نحو 3500 قبل الميلاد',
+        inventor: 'حضارة بلاد الرافدين (سومر)',
+        how: 'قرص دائري يدور حول محور ثابت مما يقلل الاحتكاك بالسطح ويحول الحركة الانزلاقية إلى حركة دورانية.',
+        impact: 'غيرت النقل والزراعة وصناعة الفخار، وأصبحت حجر الأساس في كل الآلات الميكانيكية الحديثة.'
+      },
+      {
+        id: 'printing_press', roomId: 'room2', x: -19, z: 16, type: 'printing',
+        nameAr: 'المطبعة ذات الحروف المتحركة', nameEn: 'Movable Type Printing Press',
+        period: 'القرن الحادي عشر (الصين) والقرن الخامس عشر (أوروبا)',
+        inventor: 'بي شنغ في الصين، ثم يوهانس غوتنبرغ الذي طوّر المطبعة المعدنية الميكانيكية نحو 1440م',
+        how: 'تصفّ قوالب الحروف المعدنية المعكوسة وتُغطى بالحبر ثم تُكبس على الورق لطباعة مئات الصفحات بسرعة.',
+        impact: 'نشرت الكتب والمعرفة على نطاق واسع ومهدت لعصر النهضة والثورة العلمية.'
+      },
+      {
+        id: 'water_screw', roomId: 'room2', x: -28, z: 8, type: 'waterscrew',
+        nameAr: 'آلة رفع المياه اللولبية', nameEn: 'Water-Lifting Screw',
+        period: 'القرن الثالث قبل الميلاد',
+        inventor: 'تُنسب إلى أرخميدس السرقوسي مع وجود جذور هندسية قديمة في مصر والشرق الأدنى',
+        how: 'أسطوانة بداخلها سطح حلزوني مائل؛ عند تدويرها تحبس الماء بين لفات الحلزون وترفعه إلى مستوى أعلى.',
+        impact: 'وفرت وسيلة فعالة لري الأراضي الزراعية وتصريف المياه من المناجم والسفن.'
+      },
+      {
+        id: 'balance_scale', roomId: 'room2', x: -19, z: 8, type: 'scale',
+        nameAr: 'الميزان الميكانيكي ذو الكفتين', nameEn: 'Mechanical Balance Scale',
+        period: 'نحو 2400 قبل الميلاد (مصر القديمة ووادي السند)',
+        inventor: 'مهندسون وتجار في الحضارات النهرية القديمة',
+        how: 'عارضة أفقية ترتكز على نقطة ارتكاز مركزية وتتعادل عند تساوي الكتلتين في الكفتين المعلقتين بطرفيها.',
+        impact: 'أرسى معايير العدالة في التجارة ووضع أسس القياس الدقيق في الكيمياء والفيزياء.'
+      },
+      {
+        id: 'pulley_crane', roomId: 'room2', x: -23.5, z: 12, type: 'pulley',
+        nameAr: 'نظام البكرة والرافعة', nameEn: 'Pulley & Lever System',
+        period: 'العصور القديمة (مصر واليونان)',
+        inventor: 'تطوير جماعي لمهندسي العمارة القديمة ودرسه أرخميدس رياضياً',
+        how: 'تعيد البكرات توجيه قوة الشد وتوزع الحمل على عدة حبال مما يضاعف القوة المبذولة لرفع الأوزان الثقيلة.',
+        impact: 'مكّنت البشر من تشييد المعابد والأهرامات والموانئ والسفن العملاقة.'
+      },
+
+      {
+        id: 'steam_engine', roomId: 'room3', x: -28, z: -1, type: 'steam',
+        nameAr: 'المحرك البخاري الترددي', nameEn: 'Steam Engine',
+        period: 'القرن الثامن عشر الميلادي',
+        inventor: 'توماس نيوكومن ثم جيمس واط (تحسين المكثف المنفصل نحو 1769م)',
+        how: 'يسخّن الماء لإنتاج بخار مضغوط يدفع مكبساً ذهاباً وإياباً، وتتحول الحركة الترددية إلى دوران عبر ذراع توصيل وحدافة.',
+        impact: 'أشعل الثورة الصناعية وحرّر المصانع والنقل من الاعتماد على طاقة الرياح والمياه والعضلات.'
+      },
+      {
+        id: 'demo_gears', roomId: 'room3', x: -18, z: -1, type: 'gears_demo', isDemo: 'gears',
+        nameAr: 'منظومة التروس الميكانيكية (تجربة تفاعلية)', nameEn: 'Interactive Mechanical Gears',
+        period: 'منذ العصور القديمة حتى الثورة الصناعية',
+        inventor: 'تطورت عبر قرون من الهندسة الميكانيكية',
+        how: 'تتعاشق أسنان التروس لنقل العزم الدوراني وتغيير السرعة والاتجاه وفق نسبة عدد الأسنان بين الترس القائد والمنقاد.',
+        impact: 'العمود الفقري لكل الساعات والآلات الصناعية والمحركات وناقلات الحركة الحديثة.'
+      },
+      {
+        id: 'textile_loom', roomId: 'room3', x: -28, z: -10, type: 'loom',
+        nameAr: 'النول الآلي للنسيج', nameEn: 'Mechanized Textile Loom',
+        period: 'أواخر القرن الثامن عشر وبدايات التاسع عشر',
+        inventor: 'إدموند كارترايت وجوزيف ماري جاكار (البطاقات المثقبة)',
+        how: 'ينسّق رفع وخفض خيوط السدى آلياً بينما تمر المكوكات بخيوط اللحمة بسرعة فائقة لإنتاج الأقمشة.',
+        impact: 'ضاعف إنتاج المنسوجات وأسس لفكرة البرمجة المبكرة عبر بطاقات جاكار المثقبة.'
+      },
+      {
+        id: 'locomotive', roomId: 'room3', x: -18, z: -10, type: 'locomotive',
+        nameAr: 'القاطرة البخارية', nameEn: 'Steam Locomotive',
+        period: 'بدايات القرن التاسع عشر (1804–1829م)',
+        inventor: 'ريتشارد تريفيثيك ثم جورج وروبرت ستيفنسون',
+        how: 'تولّد غلاية الفحم بخاراً يحرك مكابس متصلة بعجلات فولاذية تسير فوق قضبان حديدية.',
+        impact: 'قلّصت المسافات بين المدن والقارات وأطلقت عصر السكك الحديدية والتجارة السريعة.'
+      },
+      {
+        id: 'industrial_lathe', roomId: 'room3', x: -23.5, z: -5.5, type: 'lathe',
+        nameAr: 'المخرطة الصناعية الدقيقة', nameEn: 'Industrial Precision Lathe',
+        period: 'نهاية القرن الثامن عشر',
+        inventor: 'هنري مودسلي وآخرون في ورش الهندسة البريطانية',
+        how: 'تُدير قطعة المعدن حول محورها بينما يتحرك قلم القطع بدقة عبر مسمار توجيه لصنع أجزاء متطابقة.',
+        impact: 'سمحت بتصنيع البراغي والأسطوانات الدقيقة القابلة للاستبدال، مما أطلق الإنتاج الصناعي الكمي.'
+      },
+
+      {
+        id: 'light_bulb', roomId: 'room4', x: 18, z: 16, type: 'bulb',
+        nameAr: 'المصباح الكهربائي المتوهج', nameEn: 'Incandescent Light Bulb',
+        period: 'القرن التاسع عشر (نحو 1879م)',
+        inventor: 'تطور عبر مساهمات همفري ديفي وجوزيف سوان وتوماس إديسون',
+        how: 'يمر تيار كهربائي عبر فتيل رفيع داخل بصيلة مفرغة من الهواء أو مملوءة بغاز خامل فيسخن ويتوهج مصدراً ضوءاً.',
+        impact: 'بدد ظلام الليل ومكّن المدن والمصانع والمنازل من العمل والحياة على مدار الساعة.'
+      },
+      {
+        id: 'generator', roomId: 'room4', x: 28, z: 16, type: 'generator',
+        nameAr: 'المولد الكهربائي (الدينامو)', nameEn: 'Electric Generator',
+        period: '1831م وما بعدها',
+        inventor: 'مايكل فاراداي (اكتشاف الحث الكهرومغناطيسي) ثم مطورو الدينامو الصناعي',
+        how: 'تولّد حركة ملف نحاسي داخل مجال مغناطيسي تياراً كهربائياً عبر ظاهرة الحث الكهرومغناطيسي.',
+        impact: 'أسس لتوليد الكهرباء على نطاق واسع في المحطات وتشغيل الشبكات الكهربائية العالمية.'
+      },
+      {
+        id: 'telegraph', roomId: 'room4', x: 18, z: 8, type: 'telegraph',
+        nameAr: 'جهاز التلغراف الكهربائي', nameEn: 'Electrical Telegraph',
+        period: 'ثلاثينيات وأربعينيات القرن التاسع عشر',
+        inventor: 'صموئيل مورس وألفريد فيل (إلى جانب كوك وويتستون في بريطانيا)',
+        how: 'يرسل نبضات كهربائية قصيرة وطويلة عبر سلك لتشكيل شفرة مورس التي تُترجم إلى حروف في الطرف الآخر.',
+        impact: 'فصل سرعة الاتصال عن سرعة السفر الفعلي لأول مرة في تاريخ البشرية.'
+      },
+      {
+        id: 'telephone', roomId: 'room4', x: 28, z: 8, type: 'telephone',
+        nameAr: 'الهاتف المبكر', nameEn: 'Early Telephone',
+        period: 'سبعينيات القرن التاسع عشر (1876م)',
+        inventor: 'ألكسندر غراهام بيل (مع إسهامات تاريخية لإليشا غراي وأنطونيو ميوتشي)',
+        how: 'يحوّل غشاء مهتز الموجات الصوتية إلى إشارات كهربائية متغيرة تنتقل عبر الأسلاك ويعيد سماعة الاستقبال تحويلها لصوت.',
+        impact: 'ربط الأفراد والمجتمعات بالصوت الحي الفوري عبر المدن والقارات.'
+      },
+      {
+        id: 'radio_tv', roomId: 'room4', x: 23, z: 16, type: 'radio',
+        nameAr: 'المذياع والتلفاز التاريخي', nameEn: 'Radio & Early Television',
+        period: 'أوائل ومنتصف القرن العشرين',
+        inventor: 'غولييلمو ماركوني ونيكولا تسلا وريجينالد فيسيندن؛ ثم جون لوجي بيرد وفيلو فارنسورث للتلفاز',
+        how: 'تُحمّل الإشارات الصوتية والمرئية على موجات كهرومغناطيسية تنتشر في الفضاء وتلتقطها الهوائيات لفك تشفيرها.',
+        impact: 'حوّل العالم إلى قرية إعلامية واحدة ونشر الأخبار والثقافة والعلوم في كل بيت.'
+      },
+      {
+        id: 'demo_circuit', roomId: 'room4', x: 23, z: 11, type: 'circuit_demo', isDemo: 'circuit',
+        nameAr: 'الدائرة الكهربائية التفاعلية (تجربة تفاعلية)', nameEn: 'Interactive Electric Circuit',
+        period: 'أساس الهندسة الكهربائية الحديثة',
+        inventor: 'مبادئ فولتا وأوم وفاراداي',
+        how: 'تتكون من مصدر جهد (بطارية) وموصلات ومفتاح وحمل (مصباح)؛ عند إغلاق المفتاح يكتمل المسار وتتدفق الإلكترونات.',
+        impact: 'المبدأ الأساسي الذي تعمل به جميع الأجهزة الإلكترونية وشبكات الطاقة.'
+      },
+
+      {
+        id: 'analytical_engine', roomId: 'room5', x: 18, z: -1, type: 'analytical',
+        nameAr: 'الحاسوب الميكانيكي المبكر', nameEn: 'Mechanical Computer',
+        period: 'القرن التاسع عشر',
+        inventor: 'تشارلز بابيج وآدا لوفليس (أول من صاغت خوارزمية حاسوبية للآلة)',
+        how: 'آلة تروس معقدة مصممة لتنفيذ العمليات الحسابية وتخزين النتائج وقراءة التعليمات عبر بطاقات مثقبة.',
+        impact: 'وضع المفهوم النظري لوحدة المعالجة والذاكرة والبرمجة قبل ظهور الإلكترونيات بقرن كامل.'
+      },
+      {
+        id: 'early_pc', roomId: 'room5', x: 28, z: -1, type: 'pc',
+        nameAr: 'الحاسوب الشخصي المبكر', nameEn: 'Early Personal Computer',
+        period: 'سبعينيات وثمانينيات القرن العشرين',
+        inventor: 'رواد الحوسبة الشخصية في وادي السيليكون وشركات مثل Apple وIBM',
+        how: 'يجمع المعالج الدقيق والذاكرة ولوحة المفاتيح والشاشة في وحدة مكتبية مخصصة للاستخدام الفردي.',
+        impact: 'نقل قوة الحوسبة من المؤسسات العملاقة إلى مكاتب الأفراد والمدارس والمنازل.'
+      },
+      {
+        id: 'demo_computer', roomId: 'room5', x: 23, z: -5.5, type: 'computer_demo', isDemo: 'computer',
+        nameAr: 'منصة تجميع مكونات الحاسوب (تجربة تفاعلية)', nameEn: 'Interactive Computer Assembly',
+        period: 'معمارية الحاسوب الحديثة',
+        inventor: 'معمارية فون نيومان وتطور المعالجات الدقيقة',
+        how: 'يتكامل المعالج (CPU) والذاكرة العشوائية (RAM) والتخزين وبطاقة الرسوميات فوق اللوحة الأم لتنفيذ التعليمات.',
+        impact: 'فهم بنية الحاسوب يوضح كيف تتحول البيانات الثنائية إلى تطبيقات ورسوميات وذكاء رقمي.'
+      },
+      {
+        id: 'internet_server', roomId: 'room5', x: 18, z: -10, type: 'server',
+        nameAr: 'خادم الإنترنت والألياف الضوئية', nameEn: 'Internet Server & Fiber Optics',
+        period: 'ستينيات القرن العشرين (ARPANET) ثم الويب 1989م',
+        inventor: 'فينت سيرف وبوب كان (بروتوكول TCP/IP) وتيم بيرنرز لي (شبكة الويب العالمية)',
+        how: 'تُقسم البيانات إلى حزم رقمية تُنقل بنبضات ضوئية عبر الألياف الزجاجية وتوجهها الخوادم عبر الشبكة العالمية.',
+        impact: 'خلق فضاءً معرفياً واقتصادياً متصلاً يربط مليارات البشر والأجهزة في لحظات.'
+      },
+      {
+        id: 'smartphone', roomId: 'room5', x: 28, z: -10, type: 'smartphone',
+        nameAr: 'الهاتف الذكي والحوسبة المحمولة', nameEn: 'Modern Smartphone',
+        period: 'العقد الأول من القرن الحادي والعشرين وما بعده',
+        inventor: 'تراكم تقنيات الاتصالات اللاسلكية وشاشات اللمس ومعالجات الهواتف',
+        how: 'يدمج معالجاً متعدد النوى ومستشعرات دقيقة وشاشة لمس سعوية ومودم اتصال لاسلكي في جهاز جيبي.',
+        impact: 'وضع مكتبة العالم والكاميرا والخرائط والاتصال في راحة يد الإنسان.'
+      },
+
+      {
+        id: 'demo_robot_arm', roomId: 'room6', x: -12, z: -18, type: 'robotarm_demo', isDemo: 'robotarm',
+        nameAr: 'الذراع الروبوتية الصناعية (تجربة تفاعلية)', nameEn: 'Interactive Industrial Robotic Arm',
+        period: 'من ستينيات القرن العشرين (Unimate) حتى اليوم',
+        inventor: 'جورج ديفول وجوزيف إنجلبيرجر (الرواد الأوائل للروبوتات الصناعية)',
+        how: 'مفاصل متعددة الدرجات تتحكم فيها محركات دقيقة وحساسات موضع لتنفيذ حركات متكررة بدقة عالية.',
+        impact: 'رفعت كفاءة التصنيع الدقيق في السيارات والإلكترونيات والجراحة الطبية.'
+      },
+      {
+        id: 'humanoid_robot', roomId: 'room6', x: -19, z: -18, type: 'humanoid',
+        nameAr: 'الروبوت البشري التفاعلي', nameEn: 'Humanoid Robot',
+        period: 'أواخر القرن العشرين والقرن الحادي والعشرون',
+        inventor: 'مختبرات الروبوتات العالمية في اليابان وأوروبا والولايات المتحدة',
+        how: 'يجمع بين التوازن الحركي والمستشعرات البصرية والسمعية والذكاء الاصطناعي للتفاعل مع البيئات البشرية.',
+        impact: 'يفتح آفاقاً جديدة في المساعدة الطبية والبحث العلمي واستكشاف البيئات الخطرة.'
+      },
+      {
+        id: 'computer_vision', roomId: 'room6', x: -19, z: -27, type: 'vision',
+        nameAr: 'نظام الرؤية الحاسوبية', nameEn: 'Computer Vision System',
+        period: 'من الستينيات حتى ثورة التعلم العميق الحالية',
+        inventor: 'مجتمع أبحاث الذكاء الاصطناعي والرؤية الحاسوبية',
+        how: 'تحلل الكاميرات والشبكات العصبية الالتفافية وحدات البكسل لاكتشاف الأجسام والوجوه وفهم المشهد ثلاثي الأبعاد.',
+        impact: 'يُستخدم في السيارات ذاتية القيادة والتشخيص الطبي والروبوتات الذكية.'
+      },
+      {
+        id: 'neural_network', roomId: 'room6', x: -7, z: -27, type: 'neural',
+        nameAr: 'الشبكات العصبية والتعلم الآلي', nameEn: 'Neural Networks & Machine Learning',
+        period: 'من منتصف القرن العشرين إلى عصر النماذج التوليدية',
+        inventor: 'إسهامات روزنبلات وهينتون وليكون وبينجيو وآخرين',
+        how: 'طبقات من العقد الرياضية المترابطة تتعلم الأنماط من البيانات وتضبط أوزانها لتقديم تنبؤات وحلول ذكية.',
+        impact: 'أحدثت قفزة نوعية في الترجمة والطب واكتشاف الأدوية وتحليل البيانات الضخمة.'
+      },
+      {
+        id: 'autonomous_drone', roomId: 'room6', x: -13, z: -22.5, type: 'drone',
+        nameAr: 'المركبات والروبوتات ذاتية القيادة', nameEn: 'Autonomous Robotics & Drones',
+        period: 'القرن الحادي والعشرون',
+        inventor: 'تطور أنظمة الملاحة والليدار والذكاء الاصطناعي المدمج',
+        how: 'تدمج مستشعرات الليدار والكاميرات ونظام تحديد المواقع لرسم خريطة فورية واتخاذ قرارات المسار ذاتياً.',
+        impact: 'تخدم الزراعة الذكية وعمليات الإنقاذ ورسم الخرائط واللوجستيات الحديثة.'
+      },
+
+      {
+        id: 'satellite', roomId: 'room7', x: 7, z: -18, type: 'satellite',
+        nameAr: 'الأقمار الصناعية للاتصالات والرصد', nameEn: 'Communications & Earth Satellite',
+        period: 'منذ سبوتنيك 1957م حتى الكوكبات المدارية الحديثة',
+        inventor: 'مؤسسو هندسة الفضاء وأرثر سي كلارك (مفهوم المدار الثابت)',
+        how: 'يدور القمر حول الأرض بفضل توازن الجاذبية والسرعة المدارية، مستمداً طاقته من الألواح الشمسية لإرسال البيانات.',
+        impact: 'أصبح أساساً للملاحة الفضائية GPS والتنبؤ بالطقس والاتصالات العابرة للقارات.'
+      },
+      {
+        id: 'space_station', roomId: 'room7', x: 18, z: -18, type: 'spacestation',
+        nameAr: 'محطة الفضاء المدارية', nameEn: 'Orbital Space Station',
+        period: 'منذ السبعينيات حتى محطة الفضاء الدولية',
+        inventor: 'تعاون وكالات الفضاء العالمية (ناسا، روسكوزموس، إيسا، جاكسا، كندا)',
+        how: 'وحدات معيارية متصلة تدور في مدار منخفض وتوفر بيئة جاذبية صغرى ومختبرات علمية لرواد الفضاء.',
+        impact: 'تُجري تجارب طبية وفيزيائية مستحيلة على الأرض وتمهّد لرحلات القمر والمريخ.'
+      },
+      {
+        id: 'demo_solar', roomId: 'room7', x: 13, z: -22.5, type: 'solar_demo', isDemo: 'solar',
+        nameAr: 'منظومة الطاقة الشمسية المتجددة (تجربة تفاعلية)', nameEn: 'Interactive Solar Energy System',
+        period: 'من الخلية الضوئية 1954م حتى المحطات العملاقة اليوم',
+        inventor: 'إدموند بيكريل (التأثير الكهروضوئي) ومختبرات بيل لأول خلية سيليكون عملية',
+        how: 'تمتص أشباه الموصلات فوتونات الضوء الشمسي فتحرر الإلكترونات وتنتج تياراً كهربائياً نظيفاً ومستداماً.',
+        impact: 'تمثل ركيزة أساسية للتحول نحو الطاقة النظيفة ومواجهة التغير المناخي.'
+      },
+      {
+        id: 'maglev', roomId: 'room7', x: 7, z: -27, type: 'maglev',
+        nameAr: 'أنظمة النقل المغناطيسي فائق السرعة', nameEn: 'Maglev & Hyperloop Concepts',
+        period: 'نهاية القرن العشرين والقرن الحادي والعشرون',
+        inventor: 'إيريك لايثويت وهيرمان كيمبر ومطورو القطارات المغناطيسية الحديثة',
+        how: 'تُرفع المركبة مغناطيسياً فوق المسار لإلغاء الاحتكاك الميكانيكي وتُدفع بمجالات كهرومغناطيسية متحركة.',
+        impact: 'توفر تنقلاً فائق السرعة وهادئاً وصديقاً للبيئة بين المدن الكبرى.'
+      },
+      {
+        id: 'vr_quantum', roomId: 'room7', x: 18, z: -27, type: 'vrquantum',
+        nameAr: 'الواقع الافتراضي والحوسبة المستقبلية', nameEn: 'Virtual Reality & Future Computing',
+        period: 'تطور متسارع في القرن الحادي والعشرين',
+        inventor: 'رواد الحوسبة التفاعلية والفيزياء الكمية الحديثة',
+        how: 'تخلق شاشات التتبع المكاني بيئات غامرة، بينما تستثمر المعالجات المستقبلية التراكب الكمي لحل مسائل معقدة.',
+        impact: 'تعيد تشكيل التعليم والطب والهندسة والبحث العلمي في العقود القادمة.'
+      }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      {
+        q: 'ما هي القوة الفيزيائية التي تعتمد عليها البوصلة المغناطيسية لتحديد الاتجاهات؟',
+        opts: ['الجاذبية القمرية', 'المجال المغناطيسي للأرض', 'الضغط الجوي', 'التيار الكهربائي المباشر'],
+        ans: 1,
+        exp: 'تصطف إبرة البوصلة الممغنطة مع خطوط المجال المغناطيسي للأرض لتشير إلى الشمال والجنوب المغناطيسي.'
+      },
+      {
+        q: 'فيمَ استُخدم الإسطرلاب بشكل رئيسي في الحضارات القديمة والإسلامية؟',
+        opts: ['توليد الكهرباء', 'القياسات الفلكية وتحديد الوقت والملاحة', 'طباعة الكتب', 'رفع المياه الجوفية'],
+        ans: 1,
+        exp: 'الإسطرلاب أداة فلكية دقيقة استُخدمت لقياس ارتفاع الأجرام السماوية ومعرفة الوقت وخطوط العرض.'
+      },
+      {
+        q: 'أي حضارة يُنسب إليها أقدم استخدام معروف للعجلة في النقل والفخار؟',
+        opts: ['بلاد الرافدين (سومر)', 'عصر النهضة الأوروبي', 'الثورة الصناعية', 'الحضارة الفايكنجية'],
+        ans: 0,
+        exp: 'ظهرت أقدم الأدلة الأثرية للعجلة في بلاد الرافدين (سومر) نحو 3500 قبل الميلاد.'
+      },
+      {
+        q: 'كيف ساهمت مطبعة الحروف المتحركة في تطور المجتمعات؟',
+        opts: ['أبطأت نشر الكتب', 'سمحت بنسخ الكتب ونشر المعرفة بسرعة وتكلفة أقل', 'اقتصرت على الرسومات فقط', 'ألغت الحاجة إلى الورق'],
+        ans: 1,
+        exp: 'إمكانية إعادة ترتيب الحروف المعدنية سرعت إنتاج الكتب بشكل هائل وأتاحت التعليم للجميع.'
+      },
+      {
+        q: 'ما المبدأ الذي تعتمد عليه آلة رفع المياه اللولبية (حلزون أرخميدس)؟',
+        opts: ['الاحتراق الداخلي', 'سطح حلزوني يدور داخل أسطوانة لرفع الماء', 'الضغط البخاري', 'التنافر المغناطيسي'],
+        ans: 1,
+        exp: 'عند تدوير الحلزون المائل، يُحجز الماء في جيوب اللولب ويرتفع تدريجياً إلى الأعلى.'
+      },
+      {
+        q: 'من هو العالم الذي طوّر المحرك البخاري بإضافة المكثف المنفصل مما زاد كفاءته بشكل كبير؟',
+        opts: ['غاليليو غاليلي', 'جيمس واط', 'مايكل فاراداي', 'تيم بيرنرز لي'],
+        ans: 1,
+        exp: 'أدخل جيمس واط تحسيناً حاسماً على محرك نيوكومن بإضافة المكثف المنفصل نحو عام 1769م.'
+      },
+      {
+        q: 'عند تعشيق ترس صغير (12 سناً) مع ترس كبير (24 سناً)، ماذا يحدث للسرعة عند انتقال الحركة من الصغير للكبير؟',
+        opts: ['تتضاعف السرعة', 'تنخفض السرعة إلى النصف ويزداد العزم', 'تبقى السرعة كما هي', 'يتوقف الترسان عن الدوران'],
+        ans: 1,
+        exp: 'التروس الأكبر تدور بسرعة أبطأ بنسبة عدد الأسنان، لكنها تولد عزم دوران أكبر.'
+      },
+      {
+        q: 'ما الظاهرة الفيزيائية التي اكتشفها مايكل فاراداي وأسست للمولد الكهربائي؟',
+        opts: ['الحث الكهرومغناطيسي', 'الانشطار النووي', 'الاحتكاك الساكن', 'الانكسار الضوئي'],
+        ans: 0,
+        exp: 'أثبت فاراداي عام 1831م أن تغير المجال المغناطيسي عبر موصل يولّد تياراً كهربائياً.'
+      },
+      {
+        q: 'ماذا يحدث في الدائرة الكهربائية البسيطة عند فتح المفتاح؟',
+        opts: ['يزداد سطوع المصباح', 'ينقطع المسار المغلق ويتوقف مرور التيار', 'تنفجر البطارية', 'يتحول التيار إلى لاسلكي'],
+        ans: 1,
+        exp: 'يتطلب مرور التيار الكهربائي مساراً موصلاً مغلقاً، وعند فتح المفتاح ينقطع التدفق فوراً.'
+      },
+      {
+        q: 'ما الدور الأساسي للتلغراف الكهربائي في القرن التاسع عشر؟',
+        opts: ['نقل الصور الملونة', 'إرسال رسائل نصية فورية عبر نبضات كهربائية (شفرة مورس)', 'تشغيل القطارات البخارية', 'قياس الحرارة'],
+        ans: 1,
+        exp: 'مكّن التلغراف من إرسال الرسائل لمسافات شاسعة بسرعة الكهرباء باستخدام نبضات قصيرة وطويلة.'
+      },
+      {
+        q: 'في الحاسوب، ما هي وظيفة الذاكرة العشوائية (RAM)؟',
+        opts: ['تبريد المعالج', 'تخزين البيانات والبرامج النشطة مؤقتاً لوصول المعالج إليها بسرعة', 'توليد الطاقة الكهربائية', 'طباعة المستندات'],
+        ans: 1,
+        exp: 'الذاكرة العشوائية تحتفظ مؤقتاً بالبيانات قيد التشغيل لتكون متاحة فوراً لوحدة المعالجة المركزية.'
+      },
+      {
+        q: 'من هو مخترع شبكة الويب العالمية (World Wide Web)؟',
+        opts: ['تيم بيرنرز لي', 'ألكسندر غراهام بيل', 'جورج ستيفنسون', 'توماس إديسون'],
+        ans: 0,
+        exp: 'طوّر تيم بيرنرز لي عام 1989م شبكة الويب العالمية وبروتوكول HTTP ولغة HTML في منظمة CERN.'
+      },
+      {
+        q: 'ما الميزة الرئيسية للأذرع الروبوتية الصناعية متعددة المفاصل؟',
+        opts: ['تعمل دون أي برمجة أو مستشعرات', 'تنفذ مهام متكررة بدقة وثبات عاليين في التصنيع', 'تقتصر على الترفيه فقط', 'لا تستطيع حمل أي وزن'],
+        ans: 1,
+        exp: 'تتمتع الأذرع الروبوتية بدرجات حرية متعددة تمنحها دقة متكررة فائقة في خطوط الإنتاج.'
+      },
+      {
+        q: 'كيف تُنتج الألواح الشمسية الطاقة الكهربائية؟',
+        opts: ['بتسخين الفحم الحجري', 'بالتأثير الكهروضوئي عند سقوط فوتونات الضوء على أشباه الموصلات', 'بدوران التوربينات الهوائية', 'باستخدام البطاقات المثقبة'],
+        ans: 1,
+        exp: 'تحرر فوتونات الضوء الإلكترونات داخل خلايا السيليكون فتنتج تياراً كهربائياً مباشراً.'
+      },
+      {
+        q: 'لماذا تعتمد قطارات الماجليف (Maglev) على الرفع المغناطيسي؟',
+        opts: ['لزيادة الاحتكاك مع القضبان', 'لإلغاء الاحتكاك الميكانيكي وتحقيق سرعات عالية جداً بسلاسة', 'لتقليل وزن القطار باستخدام البخار', 'لاستخدام وقود الفحم بكفاءة'],
+        ans: 1,
+        exp: 'يسمح التعليق المغناطيسي للقطار بالتحليق مليمترات فوق المسار دون تلامس ميكانيكي، مما يلغي الاحتكاك.'
+      }
+    ];
+
+    const TOUR_STOPS = [
+      { roomId: 'room1', exhibitId: 'compass', title: 'المحطة 1: بوابة الابتكار — البوصلة المغناطيسية', desc: 'ادخل من البوابة الرئيسية واستكشف البوصلة في القاعة الأولى.' },
+      { roomId: 'room2', exhibitId: 'wheel', title: 'المحطة 2: بدايات الاختراع — العجلة القديمة', desc: 'اتجه للباب الغربي الجنوبي وافتحه بالضغط على E لدخول قاعة بدايات الاختراع.' },
+      { roomId: 'room3', exhibitId: 'demo_gears', title: 'المحطة 3: الثورة الصناعية — منظومة التروس', desc: 'توجه إلى قاعة الثورة الصناعية وجرّب تشغيل التروس الميكانيكية التفاعلية.' },
+      { roomId: 'room4', exhibitId: 'demo_circuit', title: 'المحطة 4: الكهرباء والاتصالات — الدائرة الكهربائية', desc: 'اعبر البهو شرقاً إلى قاعة الكهرباء واختبر إغلاق الدائرة الكهربائية وإضاءة المصباح.' },
+      { roomId: 'room5', exhibitId: 'demo_computer', title: 'المحطة 5: الحواسيب والإنترنت — تجميع الحاسوب', desc: 'انتقل إلى قاعة الحواسيب لاستكشاف مكونات الحاسوب الأساسية.' },
+      { roomId: 'room6', exhibitId: 'demo_robot_arm', title: 'المحطة 6: الذكاء الاصطناعي والروبوتات — الذراع الروبوتية', desc: 'تقدم نحو القاعة الشمالية الغربية وتحكم بمفاصل الذراع الروبوتية.' },
+      { roomId: 'room7', exhibitId: 'demo_solar', title: 'المحطة 7: تكنولوجيا المستقبل — الطاقة الشمسية', desc: 'اختتم جولتك في قاعة المستقبل بتجربة منظومة الطاقة الشمسية ثم توجه لمنصة الاختبار.' }
+    ];
+
+    class AudioManager {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.muted = false;
+        this.volume = 0.45;
+        this.ambientStarted = false;
+        this.stepTimer = 0;
+      }
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted ? 0 : this.volume;
+        this.masterGain.connect(this.ctx.destination);
+        this.startAmbient();
+      }
+
+      setVolume(val) {
+        this.volume = parseFloat(val);
+        if (this.masterGain && !this.muted) {
+          this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.masterGain) {
+          this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.05);
+        }
+        return this.muted;
+      }
+
+      startAmbient() {
+        if (!this.ctx || this.ambientStarted) return;
+        this.ambientStarted = true;
+        const freqs = [55, 82.41, 110, 164.81];
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.value = f;
+          filter.type = 'lowpass';
+          filter.frequency.value = 340;
+          gain.gain.value = 0.025 / (idx + 1);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start();
+        });
+      }
+
+      playTone(freq, duration, type = 'sine', vol = 0.12) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      playDoor(opening) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(opening ? 140 : 220, now);
+        osc.frequency.exponentialRampToValueAtTime(opening ? 260 : 110, now + 0.35);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+
+      playClick() {
+        this.playTone(580, 0.09, 'sine', 0.1);
+      }
+
+      playSuccess() {
+        this.playTone(523.25, 0.14, 'triangle', 0.12);
+        setTimeout(() => this.playTone(659.25, 0.18, 'triangle', 0.12), 90);
+      }
+
+      playFootstep(dt, moving, running) {
+        if (!this.ctx || this.muted || !moving) {
+          this.stepTimer = 0;
+          return;
+        }
+        this.stepTimer -= dt;
+        if (this.stepTimer <= 0) {
+          this.stepTimer = running ? 0.32 : 0.48;
+          this.playTone(85 + Math.random() * 20, 0.06, 'triangle', 0.05);
+        }
+      }
+    }
+
+    const audio = new AudioManager();
+
+    let scene, camera, renderer;
+    let isPlaying = false;
+    let isPaused = false;
+    let isPointerLocked = false;
+    let modalOpen = false;
+    let transitionActive = false;
+    let transitionT = 0;
+
+    const player = {
+      pos: new THREE.Vector3(0, 1.7, 36),
+      yaw: 0,
+      pitch: 0,
+      radius: 0.48,
+      eyeHeight: 1.7,
+      walkSpeed: 5.2,
+      runSpeed: 9.0,
+      keys: {}
+    };
+
+    const colliders = [];
+    const doors = [];
+    const interactables = [];
+    const animatedObjects = [];
+    let currentTarget = null;
+    let currentRoom = ROOMS_DATA[0];
+    let tourActive = false;
+    let tourIndex = 0;
+    let tourBeacon = null;
+
+    const demoState = {
+      gears: { running: true, speed: 1.0, dir: 1, meshes: [] },
+      circuit: { closed: true, voltage: 9, bulbMat: null, bulbLight: null, particles: [] },
+      computer: { selected: 'cpu', parts: {} },
+      robotarm: { base: 0, shoulder: 25, elbow: -35, gripper: 40, auto: true, pivots: {} },
+      solar: { active: true, angle: 45, tracking: true, panelPivot: null, sunMesh: null, rayMesh: null, powerRing: null }
+    };
+
+    function createTextTexture(text, subtext, bgColor = '#0a1630', accentColor = '#22d3ee', w = 512, h = 256) {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 34px Cairo, Tahoma, sans-serif';
+      ctx.fillText(text, w / 2, subtext ? h * 0.4 : h * 0.5, w - 40);
+      if (subtext) {
+        ctx.fillStyle = accentColor;
+        ctx.font = '600 22px Cairo, Tahoma, sans-serif';
+        ctx.fillText(subtext, w / 2, h * 0.68, w - 40);
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function addCollider(minX, maxX, minZ, maxZ, minY = -1, maxY = 12, refDoor = null) {
+      colliders.push({ minX, maxX, minZ, maxZ, minY, maxY, refDoor });
+    }
+
+    function createWall(x, y, z, w, h, d, mat, addCol = true) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      if (addCol) {
+        addCollider(x - w / 2, x + w / 2, z - d / 2, z + d / 2, y - h / 2, y + h / 2);
+      }
+      return mesh;
+    }
+
+    function createSign(text, subtext, x, y, z, rotY = 0, w = 4.2, h = 1.1) {
+      const tex = createTextTexture(text, subtext, '#071229', '#22d3ee', 640, 180);
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        emissive: 0x0c3547,
+        emissiveMap: tex,
+        emissiveIntensity: 0.65,
+        roughness: 0.3
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = rotY;
+      scene.add(mesh);
+      return mesh;
+    }
+
+    function createDoor(id, labelAr, x, z, rotY, width = 2.6, height = 3.6) {
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+      group.rotation.y = rotY;
+      scene.add(group);
+
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.25 });
+      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.18, height, 0.32), frameMat);
+      postL.position.set(-width / 2 - 0.09, height / 2, 0);
+      const postR = new THREE.Mesh(new THREE.BoxGeometry(0.18, height, 0.32), frameMat);
+      postR.position.set(width / 2 + 0.09, height / 2, 0);
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(width + 0.36, 0.24, 0.36), frameMat);
+      lintel.position.set(0, height + 0.12, 0);
+      group.add(postL, postR, lintel);
+
+      const hingePivot = new THREE.Group();
+      hingePivot.position.set(-width / 2, 0, 0);
+      group.add(hingePivot);
+
+      const panelMat = new THREE.MeshStandardMaterial({
+        color: 0x0f2744,
+        metalness: 0.65,
+        roughness: 0.2,
+        transparent: true,
+        opacity: 0.88
+      });
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.12), panelMat);
+      panel.position.set(width / 2, height / 2, 0);
+      panel.castShadow = true;
+      hingePivot.add(panel);
+
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 0.7 });
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(width - 0.2, 0.06, 0.14), trimMat);
+      trim.position.set(width / 2, height * 0.55, 0);
+      hingePivot.add(trim);
+
+      const handleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.15 });
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.55, 12), handleMat);
+      handle.position.set(width - 0.22, 1.15, 0.1);
+      const handleBack = handle.clone();
+      handleBack.position.z = -0.1;
+      hingePivot.add(handle, handleBack);
+
+      const doorObj = {
+        id,
+        labelAr,
+        group,
+        hingePivot,
+        panel,
+        isOpen: false,
+        angle: 0,
+        targetAngle: 0,
+        worldPos: new THREE.Vector3(x, 1.7, z),
+        rotY,
+        width
+      };
+
+      const cos = Math.abs(Math.cos(rotY));
+      const sin = Math.abs(Math.sin(rotY));
+      const halfX = (width / 2) * cos + 0.22 * sin;
+      const halfZ = (width / 2) * sin + 0.22 * cos;
+      addCollider(x - halfX, x + halfX, z - halfZ, z + halfZ, 0, height, doorObj);
+
+      doors.push(doorObj);
+      panel.userData = { interactType: 'door', door: doorObj };
+      interactables.push(panel);
+      return doorObj;
+    }
+
+    function buildArchitecture() {
+      const floorTexCanvas = document.createElement('canvas');
+      floorTexCanvas.width = 512;
+      floorTexCanvas.height = 512;
+      const fctx = floorTexCanvas.getContext('2d');
+      fctx.fillStyle = '#0d1526';
+      fctx.fillRect(0, 0, 512, 512);
+      fctx.strokeStyle = 'rgba(34, 211, 238, 0.12)';
+      fctx.lineWidth = 2;
+      for (let i = 0; i <= 512; i += 64) {
+        fctx.beginPath(); fctx.moveTo(i, 0); fctx.lineTo(i, 512); fctx.stroke();
+        fctx.beginPath(); fctx.moveTo(0, i); fctx.lineTo(512, i); fctx.stroke();
+      }
+      const floorTex = new THREE.CanvasTexture(floorTexCanvas);
+      floorTex.wrapS = THREE.RepeatWrapping;
+      floorTex.wrapT = THREE.RepeatWrapping;
+      floorTex.repeat.set(22, 22);
+
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: floorTex,
+        roughness: 0.25,
+        metalness: 0.35
+      });
+      const mainFloor = new THREE.Mesh(new THREE.PlaneGeometry(80, 86), floorMat);
+      mainFloor.rotation.x = -Math.PI / 2;
+      mainFloor.position.set(0, 0, 4);
+      mainFloor.receiveShadow = true;
+      scene.add(mainFloor);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x101c33, roughness: 0.45, metalness: 0.35 });
+      const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.8 });
+      const silverMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.85 });
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.22,
+        roughness: 0.08,
+        metalness: 0.2
+      });
+      const glowCyanMat = new THREE.MeshStandardMaterial({
+        color: 0x22d3ee,
+        emissive: 0x22d3ee,
+        emissiveIntensity: 1.2
+      });
+
+      const H = 7.5;
+      const ATRIUM_H = 14;
+
+      const plaza = new THREE.Mesh(new THREE.BoxGeometry(36, 0.16, 22), new THREE.MeshStandardMaterial({ color: 0x0b1324, roughness: 0.4, metalness: 0.3 }));
+      plaza.position.set(0, 0.04, 33);
+      plaza.receiveShadow = true;
+      scene.add(plaza);
+
+      [-2.2, 2.2].forEach(lx => {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 18), glowCyanMat);
+        strip.position.set(lx, 0.13, 32);
+        scene.add(strip);
+      });
+
+      createWall(-7.5, ATRIUM_H / 2, 22, 9, ATRIUM_H, 0.6, wallMat);
+      createWall(7.5, ATRIUM_H / 2, 22, 9, ATRIUM_H, 0.6, wallMat);
+      createWall(0, 8.8, 22, 6.2, ATRIUM_H - 3.6, 0.6, glassMat, true);
+
+      const archTop = new THREE.Mesh(new THREE.BoxGeometry(24.6, 0.9, 1.8), darkMetalMat);
+      archTop.position.set(0, 14.2, 22.3);
+      scene.add(archTop);
+
+      createSign('INNOVATION WORLD', 'متحف الاختراعات والتكنولوجيا', 0, 5.4, 22.5, 0, 9.6, 2.1);
+      createDoor('door_main', 'البوابة الرئيسية للمتحف', 0, 22, 0, 3.2, 3.8);
+
+      [-10.5, 10.5].forEach(cx => {
+        [20, 10, 0, -8].forEach(cz => {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, ATRIUM_H, 20), silverMat);
+          col.position.set(cx, ATRIUM_H / 2, cz);
+          col.castShadow = true;
+          scene.add(col);
+          addCollider(cx - 0.55, cx + 0.55, cz - 0.55, cz + 0.55, 0, ATRIUM_H);
+        });
+      });
+
+      const skylight = new THREE.Mesh(new THREE.PlaneGeometry(22, 30), glassMat);
+      skylight.rotation.x = Math.PI / 2;
+      skylight.position.set(0, ATRIUM_H, 6);
+      scene.add(skylight);
+
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(4.8, 0.14, 16, 64), glowCyanMat);
+      ring1.rotation.x = Math.PI / 2;
+      ring1.position.set(0, 11.2, 6);
+      scene.add(ring1);
+      animatedObjects.push(t => { ring1.rotation.z = t * 0.25; });
+
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.1, 16, 48), new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x8b5cf6, emissiveIntensity: 1.1 }));
+      ring2.rotation.x = Math.PI / 2.3;
+      ring2.position.set(0, 10.4, 6);
+      scene.add(ring2);
+      animatedObjects.push(t => { ring2.rotation.y = -t * 0.4; });
+
+      const balcMat = new THREE.MeshStandardMaterial({ color: 0x16223b, metalness: 0.6, roughness: 0.3 });
+      const balcony = new THREE.Mesh(new THREE.BoxGeometry(22, 0.35, 6), balcMat);
+      balcony.position.set(0, 5.6, 18.8);
+      balcony.receiveShadow = true;
+      scene.add(balcony);
+      const balcRail = new THREE.Mesh(new THREE.BoxGeometry(22, 1.1, 0.12), glassMat);
+      balcRail.position.set(0, 6.3, 15.85);
+      scene.add(balcRail);
+
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.05, 1.3), darkMetalMat);
+      desk.position.set(0, 0.525, 18.5);
+      desk.castShadow = true;
+      scene.add(desk);
+      addCollider(-2.2, 2.2, 17.8, 19.2, 0, 1.2);
+      createSign('مركز الاستقبال والمعلومات', 'Welcome & Museum Map', 0, 2.1, 18.5, 0, 3.8, 0.85);
+
+      const quizBase = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 1.2, 24), darkMetalMat);
+      quizBase.position.set(0, 0.6, -7.2);
+      scene.add(quizBase);
+      const quizScreen = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 1.05, 0.12),
+        new THREE.MeshStandardMaterial({
+          map: createTextTexture('الاختبار المعرفي', 'اضغط E لبدء 15 سؤالاً', '#091836', '#22d3ee', 512, 256),
+          emissive: 0x0f3b52,
+          emissiveIntensity: 0.6
+        })
+      );
+      quizScreen.position.set(0, 1.65, -7.2);
+      scene.add(quizScreen);
+      addCollider(-1.1, 1.1, -8.3, -6.1, 0, 2.4);
+      quizScreen.userData = { interactType: 'quiz' };
+      interactables.push(quizScreen);
+
+      createWall(-12, H / 2, 18, 0.6, H, 8, wallMat);
+      createWall(-12, H / 2, 6, 0.6, H, 9, wallMat);
+      createWall(-12, 5.6, 12, 0.6, 3.8, 3.2, wallMat);
+      createDoor('door_r2', 'باب قاعة بدايات الاختراع', -12, 12, Math.PI / 2, 2.6, 3.6);
+      createSign('القاعة 02: بدايات الاختراع', 'Origins of Invention', -11.6, 4.4, 12, Math.PI / 2, 3.4, 0.85);
+
+      createWall(-12, H / 2, -1, 0.6, H, 5, wallMat);
+      createWall(-12, H / 2, -9.5, 0.6, H, 4.5, wallMat);
+      createWall(-12, 5.6, -5.5, 0.6, 3.8, 3.2, wallMat);
+      createDoor('door_r3', 'باب قاعة الثورة الصناعية', -12, -5.5, Math.PI / 2, 2.6, 3.6);
+      createSign('القاعة 03: الثورة الصناعية', 'Industrial Revolution', -11.6, 4.4, -5.5, Math.PI / 2, 3.4, 0.85);
+
+      createWall(12, H / 2, 18, 0.6, H, 8, wallMat);
+      createWall(12, H / 2, 6, 0.6, H, 9, wallMat);
+      createWall(12, 5.6, 12, 0.6, 3.8, 3.2, wallMat);
+      createDoor('door_r4', 'باب قاعة الكهرباء والاتصالات', 12, 12, -Math.PI / 2, 2.6, 3.6);
+      createSign('القاعة 04: الكهرباء والاتصالات', 'Electricity & Communication', 11.6, 4.4, 12, -Math.PI / 2, 3.4, 0.85);
+
+      createWall(12, H / 2, -1, 0.6, H, 5, wallMat);
+      createWall(12, H / 2, -9.5, 0.6, H, 4.5, wallMat);
+      createWall(12, 5.6, -5.5, 0.6, 3.8, 3.2, wallMat);
+      createDoor('door_r5', 'باب قاعة الحواسيب والإنترنت', 12, -5.5, -Math.PI / 2, 2.6, 3.6);
+      createSign('القاعة 05: الحواسيب والإنترنت', 'Computers & Internet', 11.6, 4.4, -5.5, -Math.PI / 2, 3.4, 0.85);
+
+      createWall(-3.2, H / 2, -10, 5.8, H, 0.6, wallMat);
+      createWall(-10.5, H / 2, -10, 3.2, H, 0.6, wallMat);
+      createWall(-7.5, 5.6, -10, 3.2, 3.8, 0.6, wallMat);
+      createDoor('door_r6', 'باب قاعة الذكاء الاصطناعي والروبوتات', -7.5, -10, 0, 2.6, 3.6);
+      createSign('القاعة 06: الذكاء الاصطناعي', 'AI & Robotics', -7.5, 4.4, -9.6, 0, 3.4, 0.85);
+
+      createWall(3.2, H / 2, -10, 5.8, H, 0.6, wallMat);
+      createWall(10.5, H / 2, -10, 3.2, H, 0.6, wallMat);
+      createWall(7.5, 5.6, -10, 3.2, 3.8, 0.6, wallMat);
+      createDoor('door_r7', 'باب قاعة تكنولوجيا المستقبل', 7.5, -10, 0, 2.6, 3.6);
+      createSign('القاعة 07: تكنولوجيا المستقبل', 'Future of Technology', 7.5, 4.4, -9.6, 0, 3.4, 0.85);
+
+      createWall(-23, H / 2, 20, 22, H, 0.6, wallMat);
+      createWall(-34, H / 2, 3, 0.6, H, 34, wallMat);
+      createWall(-23, H / 2, -14, 22, H, 0.6, wallMat);
+      createWall(-16, H / 2, 4, 8, H, 0.6, wallMat);
+      createWall(-30, H / 2, 4, 8, H, 0.6, wallMat);
+      createWall(-23, 5.6, 4, 6.2, 3.8, 0.6, wallMat);
+      createDoor('door_r2_r3', 'ممر بين القاعة 2 و 3', -23, 4, 0, 2.6, 3.6);
+
+      createWall(23, H / 2, 20, 22, H, 0.6, wallMat);
+      createWall(34, H / 2, 3, 0.6, H, 34, wallMat);
+      createWall(23, H / 2, -14, 22, H, 0.6, wallMat);
+      createWall(16, H / 2, 4, 8, H, 0.6, wallMat);
+      createWall(30, H / 2, 4, 8, H, 0.6, wallMat);
+      createWall(23, 5.6, 4, 6.2, 3.8, 0.6, wallMat);
+      createDoor('door_r4_r5', 'ممر بين القاعة 4 و 5', 23, 4, 0, 2.6, 3.6);
+
+      createWall(-24, H / 2, -21, 0.6, H, 22, wallMat);
+      createWall(-12, H / 2, -32, 24, H, 0.6, wallMat);
+      createWall(24, H / 2, -21, 0.6, H, 22, wallMat);
+      createWall(12, H / 2, -32, 24, H, 0.6, wallMat);
+
+      createWall(0, H / 2, -15, 0.6, H, 10, wallMat);
+      createWall(0, H / 2, -28.5, 0.6, H, 7, wallMat);
+      createWall(0, 5.6, -22.5, 0.6, 3.8, 5.2, wallMat);
+      createDoor('door_r6_r7', 'ممر بين الذكاء الاصطناعي والمستقبل', 0, -22.5, Math.PI / 2, 2.6, 3.6);
+
+      const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x0b1428, roughness: 0.7 });
+      [
+        [-23, H, 3, 22, 34],
+        [23, H, 3, 22, 34],
+        [-12, H, -21, 24, 22],
+        [12, H, -21, 24, 22]
+      ].forEach(([cx, cy, cz, cw, cd]) => {
+        const c = new THREE.Mesh(new THREE.PlaneGeometry(cw, cd), ceilingMat);
+        c.rotation.x = Math.PI / 2;
+        c.position.set(cx, cy, cz);
+        scene.add(c);
+      });
+    }
+
+    function buildExhibitMesh(type) {
+      const g = new THREE.Group();
+      const brass = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.22 });
+      const steel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.2 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35 });
+      const wood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.75 });
+      const cyanGlow = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 0.9 });
+      const violetGlow = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x8b5cf6, emissiveIntensity: 0.9 });
+
+      if (type === 'compass') {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.1, 32), brass);
+        const needle = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.6, 8), new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.5 }));
+        needle.rotation.x = Math.PI / 2;
+        needle.position.y = 0.12;
+        g.add(base, needle);
+        animatedObjects.push(t => { needle.rotation.z = Math.sin(t * 0.8) * 0.15; });
+      } else if (type === 'astrolabe') {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.04, 16, 48), brass);
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.03, 32), steel);
+        disc.rotation.x = Math.PI / 2;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.06), brass);
+        g.add(ring, disc, bar);
+        g.position.y = 0.42;
+        animatedObjects.push(t => { bar.rotation.z = t * 0.5; });
+      } else if (type === 'sundial') {
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.5, 0.08, 24), steel);
+        const gnomon = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.42, 3), brass);
+        gnomon.position.set(0, 0.22, 0);
+        gnomon.rotation.x = 0.35;
+        g.add(plate, gnomon);
+      } else if (type === 'abacus') {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.55, 0.08), wood);
+        frame.position.y = 0.3;
+        g.add(frame);
+        for (let r = 0; r < 4; r++) {
+          for (let b = 0; b < 5; b++) {
+            const bead = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), r % 2 === 0 ? brass : cyanGlow);
+            bead.position.set(-0.28 + b * 0.14, 0.14 + r * 0.1, 0.05);
+            g.add(bead);
+          }
+        }
+      } else if (type === 'scroll') {
+        const rollL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.65, 16), wood);
+        rollL.position.set(-0.28, 0.12, 0);
+        rollL.rotation.x = Math.PI / 2;
+        const rollR = rollL.clone();
+        rollR.position.x = 0.28;
+        const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.02, 0.58), new THREE.MeshStandardMaterial({ color: 0xe7d3a8, roughness: 0.8 }));
+        sheet.position.y = 0.1;
+        g.add(rollL, rollR, sheet);
+      } else if (type === 'wheel') {
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 14, 36), wood);
+        rim.position.y = 0.5;
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.2, 16), brass);
+        hub.rotation.x = Math.PI / 2;
+        hub.position.y = 0.5;
+        g.add(rim, hub);
+        for (let i = 0; i < 6; i++) {
+          const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.86, 8), wood);
+          spoke.position.y = 0.5;
+          spoke.rotation.z = (i * Math.PI) / 6;
+          g.add(spoke);
+        }
+        animatedObjects.push(t => { g.rotation.z = -t * 0.4; });
+      } else if (type === 'printing') {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.15, 0.65), wood);
+        const arch = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.65, 0.15), dark);
+        arch.position.set(0, 0.35, -0.15);
+        const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 12), brass);
+        screw.position.set(0, 0.4, 0);
+        g.add(bed, arch, screw);
+      } else if (type === 'waterscrew') {
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.95, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+        tube.rotation.z = Math.PI / 4;
+        tube.position.y = 0.42;
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.0, 12), brass);
+        core.rotation.z = Math.PI / 4;
+        core.position.y = 0.42;
+        g.add(tube, core);
+        animatedObjects.push(t => { core.rotation.y = t * 2; });
+      } else if (type === 'scale') {
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.08, 0.65, 14), brass);
+        pillar.position.y = 0.325;
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.04), brass);
+        beam.position.y = 0.65;
+        const panL = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.12, 0.04, 16), steel);
+        panL.position.set(-0.38, 0.35, 0);
+        const panR = panL.clone();
+        panR.position.x = 0.38;
+        g.add(pillar, beam, panL, panR);
+      } else if (type === 'pulley') {
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.12), wood);
+        stand.position.set(-0.25, 0.425, 0);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.1), wood);
+        arm.position.set(0, 0.82, 0);
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.03, 12, 24), brass);
+        wheel.position.set(0.22, 0.68, 0);
+        const weight = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), dark);
+        weight.position.set(0.22, 0.2, 0);
+        g.add(stand, arm, wheel, weight);
+      } else if (type === 'steam') {
+        const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.72, 20), dark);
+        boiler.rotation.z = Math.PI / 2;
+        boiler.position.set(-0.1, 0.3, 0);
+        const flywheel = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.045, 12, 32), brass);
+        flywheel.position.set(0.32, 0.36, 0);
+        const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.45, 14), steel);
+        chimney.position.set(-0.28, 0.62, 0);
+        g.add(boiler, flywheel, chimney);
+        animatedObjects.push(t => { flywheel.rotation.z = t * 3.5; });
+      } else if (type === 'gears_demo') {
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 0.12), dark);
+        board.position.y = 0.45;
+        g.add(board);
+        const gearSpecs = [
+          { r: 0.24, teeth: 12, x: -0.26, y: 0.46, color: 0xf59e0b, ratio: 1 },
+          { r: 0.16, teeth: 8, x: 0.12, y: 0.46, color: 0x22d3ee, ratio: -1.5 },
+          { r: 0.20, teeth: 10, x: 0.32, y: 0.22, color: 0x94a3b8, ratio: 1.2 }
+        ];
+        demoState.gears.meshes = [];
+        gearSpecs.forEach(spec => {
+          const gg = new THREE.Group();
+          gg.position.set(spec.x, spec.y, 0.12);
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(spec.r, spec.r, 0.08, 24), new THREE.MeshStandardMaterial({ color: spec.color, metalness: 0.8, roughness: 0.25 }));
+          body.rotation.x = Math.PI / 2;
+          gg.add(body);
+          for (let i = 0; i < spec.teeth; i++) {
+            const ang = (i / spec.teeth) * Math.PI * 2;
+            const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.08), new THREE.MeshStandardMaterial({ color: spec.color, metalness: 0.85 }));
+            tooth.position.set(Math.cos(ang) * (spec.r + 0.02), Math.sin(ang) * (spec.r + 0.02), 0);
+            tooth.rotation.z = ang;
+            gg.add(tooth);
+          }
+          g.add(gg);
+          demoState.gears.meshes.push({ mesh: gg, ratio: spec.ratio });
+        });
+      } else if (type === 'loom') {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 0.65), wood);
+        frame.position.y = 0.38;
+        const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.5), new THREE.MeshStandardMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
+        cloth.rotation.x = -Math.PI / 3;
+        cloth.position.set(0, 0.55, 0);
+        g.add(frame, cloth);
+      } else if (type === 'locomotive') {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.7, 16), dark);
+        body.rotation.z = Math.PI / 2;
+        body.position.set(0, 0.3, 0);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.38, 0.36), new THREE.MeshStandardMaterial({ color: 0x991b1b, metalness: 0.5 }));
+        cab.position.set(-0.32, 0.36, 0);
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 0.25, 12), brass);
+        stack.position.set(0.24, 0.52, 0);
+        g.add(body, cab, stack);
+      } else if (type === 'lathe') {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 0.34), steel);
+        bed.position.y = 0.15;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.32, 0.3), dark);
+        head.position.set(-0.32, 0.34, 0);
+        const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.45, 16), brass);
+        spindle.rotation.z = Math.PI / 2;
+        spindle.position.set(0.05, 0.34, 0);
+        g.add(bed, head, spindle);
+        animatedObjects.push(t => { spindle.rotation.x = t * 5; });
+      } else if (type === 'bulb') {
+        const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.2, 16), brass);
+        socket.position.y = 0.12;
+        const glass = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 24), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.85, transparent: true, opacity: 0.78 }));
+        glass.position.y = 0.42;
+        g.add(socket, glass);
+      } else if (type === 'generator') {
+        const stator = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 14, 28), dark);
+        stator.position.y = 0.38;
+        const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.32, 16), brass);
+        rotor.rotation.x = Math.PI / 2;
+        rotor.position.y = 0.38;
+        g.add(stator, rotor);
+        animatedObjects.push(t => { rotor.rotation.y = t * 3; });
+      } else if (type === 'telegraph') {
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.45), wood);
+        const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 14), brass);
+        coil.position.set(-0.15, 0.16, 0);
+        const key = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.08), steel);
+        key.position.set(0.16, 0.12, 0);
+        g.add(board, coil, key);
+      } else if (type === 'telephone') {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.26), wood);
+        box.position.y = 0.22;
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.22, 16), brass);
+        horn.rotation.x = Math.PI / 2;
+        horn.position.set(0, 0.3, 0.22);
+        g.add(box, horn);
+      } else if (type === 'radio') {
+        const cabinet = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.52, 0.36), wood);
+        cabinet.position.y = 0.28;
+        const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 20), cyanGlow);
+        dial.rotation.x = Math.PI / 2;
+        dial.position.set(0, 0.32, 0.19);
+        g.add(cabinet, dial);
+      } else if (type === 'circuit_demo') {
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.8), dark);
+        board.position.y = 0.08;
+        const battery = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.28, 16), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.6 }));
+        battery.position.set(-0.34, 0.26, -0.15);
+        const wireMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.6 });
+        const wire = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.02, 8, 32), wireMat);
+        wire.rotation.x = Math.PI / 2;
+        wire.position.set(0, 0.16, 0);
+        const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 1.5 });
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 20), bulbMat);
+        bulb.position.set(0.32, 0.32, 0.12);
+        const bl = new THREE.PointLight(0xfacc15, 1.8, 5);
+        bl.position.set(0.32, 0.55, 0.12);
+        demoState.circuit.bulbMat = bulbMat;
+        demoState.circuit.bulbLight = bl;
+        g.add(board, battery, wire, bulb, bl);
+      } else if (type === 'analytical') {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.12, 0.55), dark);
+        g.add(base);
+        for (let c = 0; c < 3; c++) {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.62, 14), brass);
+          col.position.set(-0.22 + c * 0.22, 0.36, 0);
+          g.add(col);
+        }
+      } else if (type === 'pc') {
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 0.5), new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.5 }));
+        tower.position.y = 0.1;
+        const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.44, 0.42), new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.5 }));
+        monitor.position.set(0, 0.42, -0.02);
+        const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), cyanGlow);
+        screen.position.set(0, 0.44, 0.2);
+        g.add(tower, monitor, screen);
+      } else if (type === 'computer_demo') {
+        const mobo = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.8), new THREE.MeshStandardMaterial({ color: 0x064e3b, metalness: 0.4 }));
+        mobo.position.y = 0.1;
+        const cpu = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.22), silverMatOrSteel(steel));
+        cpu.position.set(-0.15, 0.18, -0.1);
+        const ram = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.05), cyanGlow);
+        ram.position.set(0.22, 0.2, -0.15);
+        const gpu = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.1), violetGlow);
+        gpu.position.set(-0.1, 0.22, 0.2);
+        const ssd = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.14), brass);
+        ssd.position.set(0.28, 0.16, 0.2);
+        demoState.computer.parts = { motherboard: mobo, cpu, ram, gpu, storage: ssd };
+        g.add(mobo, cpu, ram, gpu, ssd);
+      } else if (type === 'server') {
+        const rack = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.9, 0.55), dark);
+        rack.position.y = 0.45;
+        g.add(rack);
+        for (let i = 0; i < 5; i++) {
+          const led = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.04), i % 2 === 0 ? cyanGlow : violetGlow);
+          led.position.set(0, 0.18 + i * 0.14, 0.28);
+          g.add(led);
+        }
+      } else if (type === 'smartphone') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.72, 0.04), dark);
+        body.position.y = 0.42;
+        const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.64), cyanGlow);
+        screen.position.set(0, 0.42, 0.025);
+        g.add(body, screen);
+        animatedObjects.push(t => { g.rotation.y = Math.sin(t * 0.7) * 0.3; });
+      } else if (type === 'robotarm_demo') {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.16, 20), dark);
+        base.position.y = 0.08;
+        const basePivot = new THREE.Group();
+        basePivot.position.y = 0.16;
+        const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.22, 16), steel);
+        turret.position.y = 0.11;
+        basePivot.add(turret);
+
+        const shoulderPivot = new THREE.Group();
+        shoulderPivot.position.y = 0.22;
+        const arm1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, 0.14), new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.6 }));
+        arm1.position.y = 0.26;
+        shoulderPivot.add(arm1);
+        basePivot.add(shoulderPivot);
+
+        const elbowPivot = new THREE.Group();
+        elbowPivot.position.y = 0.52;
+        const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.44, 0.11), steel);
+        arm2.position.y = 0.22;
+        const claw = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.025, 8, 16, Math.PI * 1.4), cyanGlow);
+        claw.position.y = 0.46;
+        elbowPivot.add(arm2, claw);
+        shoulderPivot.add(elbowPivot);
+
+        demoState.robotarm.pivots = { basePivot, shoulderPivot, elbowPivot, claw };
+        g.add(base, basePivot);
+      } else if (type === 'humanoid') {
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.22), steel);
+        torso.position.y = 0.52;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), steel);
+        head.position.y = 0.9;
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.04), cyanGlow);
+        visor.position.set(0, 0.92, 0.11);
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.34, 0.14), dark);
+        legL.position.set(-0.1, 0.17, 0);
+        const legR = legL.clone();
+        legR.position.x = 0.1;
+        g.add(torso, head, visor, legL, legR);
+      } else if (type === 'vision') {
+        const lensRing = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.05, 16, 32), dark);
+        lensRing.position.y = 0.45;
+        const lens = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 20), cyanGlow);
+        lens.position.y = 0.45;
+        g.add(lensRing, lens);
+      } else if (type === 'neural') {
+        const nodes = [];
+        for (let i = 0; i < 8; i++) {
+          const n = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 14), i % 2 === 0 ? cyanGlow : violetGlow);
+          const ang = (i / 8) * Math.PI * 2;
+          n.position.set(Math.cos(ang) * 0.32, 0.45 + Math.sin(ang * 2) * 0.16, Math.sin(ang) * 0.32);
+          g.add(n);
+          nodes.push(n);
+        }
+        animatedObjects.push(t => { g.rotation.y = t * 0.6; });
+      } else if (type === 'drone') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.32), dark);
+        body.position.y = 0.45;
+        g.add(body);
+        [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]].forEach(([rx, rz]) => {
+          const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.02, 14), cyanGlow);
+          rotor.position.set(rx, 0.52, rz);
+          g.add(rotor);
+        });
+        animatedObjects.push(t => { g.position.y = Math.sin(t * 2) * 0.06; });
+      } else if (type === 'satellite') {
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.4, 12), brass);
+        core.position.y = 0.5;
+        const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.02, 0.28), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.7 }));
+        wingL.position.set(-0.45, 0.5, 0);
+        const wingR = wingL.clone();
+        wingR.position.x = 0.45;
+        g.add(core, wingL, wingR);
+        animatedObjects.push(t => { g.rotation.y = t * 0.35; });
+      } else if (type === 'spacestation') {
+        const truss = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.12), steel);
+        truss.position.y = 0.5;
+        const mod = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.65, 16), steel);
+        mod.rotation.x = Math.PI / 2;
+        mod.position.y = 0.5;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.04, 12, 32), cyanGlow);
+        ring.position.y = 0.5;
+        g.add(truss, mod, ring);
+        animatedObjects.push(t => { g.rotation.y = -t * 0.25; });
+      } else if (type === 'solar_demo') {
+        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.38, 16), steel);
+        stand.position.y = 0.19;
+        const panelPivot = new THREE.Group();
+        panelPivot.position.y = 0.4;
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.05, 0.62), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.7, roughness: 0.15 }));
+        const grid = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.06, 0.58), new THREE.MeshStandardMaterial({ color: 0x38bdf8, wireframe: true }));
+        panelPivot.add(panel, grid);
+        const sun = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 18), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xfacc15, emissiveIntensity: 1.4 }));
+        sun.position.set(0.6, 1.15, 0);
+        const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.28, 0.8, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xfef08a, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+        ray.position.set(0.3, 0.78, 0);
+        ray.rotation.z = 0.65;
+        demoState.solar.panelPivot = panelPivot;
+        demoState.solar.sunMesh = sun;
+        demoState.solar.rayMesh = ray;
+        g.add(stand, panelPivot, sun, ray);
+      } else if (type === 'maglev') {
+        const track = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.08, 0.32), dark);
+        track.position.y = 0.08;
+        const train = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.18, 0.22), silverMatOrSteel(steel));
+        train.position.y = 0.24;
+        const glow = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.04, 0.24), cyanGlow);
+        glow.position.y = 0.14;
+        g.add(track, train, glow);
+        animatedObjects.push(t => { train.position.x = Math.sin(t * 2) * 0.16; });
+      } else {
+        const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), violetGlow);
+        orb.position.y = 0.48;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 12, 36), cyanGlow);
+        ring.position.y = 0.48;
+        g.add(orb, ring);
+        animatedObjects.push(t => { orb.rotation.y = t; ring.rotation.x = t * 0.8; });
+      }
+
+      return g;
+    }
+
+    function silverMatOrSteel(fallback) {
+      return fallback;
+    }
+
+    function buildExhibits() {
+      const pedMat = new THREE.MeshStandardMaterial({ color: 0x0f1a30, metalness: 0.55, roughness: 0.3 });
+      const capMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.5 });
+
+      EXHIBITS_CATALOG.forEach(ex => {
+        const group = new THREE.Group();
+        group.position.set(ex.x, 0, ex.z);
+        scene.add(group);
+
+        const ped = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.05, 1.5), pedMat);
+        ped.position.y = 0.525;
+        ped.castShadow = true;
+        ped.receiveShadow = true;
+        group.add(ped);
+
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.06, 1.54), capMat);
+        rim.position.y = 1.06;
+        group.add(rim);
+
+        const model = buildExhibitMesh(ex.type);
+        model.position.y = 1.1;
+        group.add(model);
+
+        const plaqueTex = createTextTexture(ex.nameAr, ex.isDemo ? 'اضغط E للتجربة التفاعلية' : 'اضغط E للتفاصيل', '#061024', ex.isDemo ? '#a78bfa' : '#22d3ee', 512, 160);
+        const plaque = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.3, 0.42),
+          new THREE.MeshStandardMaterial({ map: plaqueTex, emissive: 0x0c2842, emissiveMap: plaqueTex, emissiveIntensity: 0.5 })
+        );
+        plaque.position.set(0, 0.72, 0.76);
+        group.add(plaque);
+
+        const hitbox = new THREE.Mesh(
+          new THREE.BoxGeometry(1.7, 2.3, 1.7),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitbox.position.y = 1.15;
+        hitbox.userData = { interactType: ex.isDemo ? 'demo' : 'exhibit', exhibit: ex, rim };
+        group.add(hitbox);
+        interactables.push(hitbox);
+
+        addCollider(ex.x - 0.85, ex.x + 0.85, ex.z - 0.85, ex.z + 0.85, 0, 2.5);
+      });
+    }
+
+    function buildLighting() {
+      const ambient = new THREE.AmbientLight(0x88b4e8, 0.65);
+      scene.add(ambient);
+
+      const hemi = new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.55);
+      scene.add(hemi);
+
+      const moonDir = new THREE.DirectionalLight(0x93c5fd, 1.05);
+      moonDir.position.set(18, 32, 28);
+      moonDir.castShadow = true;
+      moonDir.shadow.mapSize.width = 2048;
+      moonDir.shadow.mapSize.height = 2048;
+      moonDir.shadow.camera.near = 2;
+      moonDir.shadow.camera.far = 90;
+      const d = 40;
+      moonDir.shadow.camera.left = -d;
+      moonDir.shadow.camera.right = d;
+      moonDir.shadow.camera.top = d;
+      moonDir.shadow.camera.bottom = -d;
+      scene.add(moonDir);
+
+      const roomLights = [
+        [0, 12, 8, 0x38bdf8, 1.6, 32],
+        [0, 9, 28, 0x60a5fa, 1.5, 26],
+        [-23, 6.5, 12, 0xf59e0b, 1.3, 22],
+        [-23, 6.5, -5, 0xfb923c, 1.3, 22],
+        [23, 6.5, 12, 0x38bdf8, 1.4, 22],
+        [23, 6.5, -5, 0x818cf8, 1.4, 22],
+        [-13, 6.5, -22, 0xa78bfa, 1.5, 24],
+        [13, 6.5, -22, 0x2dd4bf, 1.5, 24]
+      ];
+      roomLights.forEach(([x, y, z, col, int, dist]) => {
+        const pl = new THREE.PointLight(col, int, dist);
+        pl.position.set(x, y, z);
+        scene.add(pl);
+      });
+
+      const starGeo = new THREE.BufferGeometry();
+      const starVerts = [];
+      for (let i = 0; i < 650; i++) {
+        starVerts.push((Math.random() - 0.5) * 180, 22 + Math.random() * 55, (Math.random() - 0.5) * 180);
+      }
+      starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
+      const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.25 }));
+      scene.add(stars);
+    }
+
+    function initScene() {
+      const container = document.getElementById('webgl-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x040b1a);
+      scene.fog = new THREE.FogExp2(0x040b1a, 0.011);
+
+      camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 160);
+      camera.rotation.order = 'YXZ';
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      setProgress(25);
+      buildLighting();
+      setProgress(50);
+      buildArchitecture();
+      setProgress(80);
+      buildExhibits();
+      setProgress(100);
+
+      const beaconGeo = new THREE.CylinderGeometry(0.18, 0.18, 4.5, 16, 1, true);
+      const beaconMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+      tourBeacon = new THREE.Mesh(beaconGeo, beaconMat);
+      tourBeacon.visible = false;
+      scene.add(tourBeacon);
+
+      setTimeout(() => {
+        document.getElementById('loading-screen').classList.add('hidden');
+      }, 350);
+    }
+
+    function setProgress(pct) {
+      document.getElementById('loading-fill').style.width = pct + '%';
+    }
+
+    function checkCollision(nx, nz) {
+      const r = player.radius;
+      if (nx < -33.2 || nx > 33.2 || nz < -31.2 || nz > 43.2) return true;
+      for (let i = 0; i < colliders.length; i++) {
+        const c = colliders[i];
+        if (c.refDoor && c.refDoor.isOpen) continue;
+        if (player.eyeHeight < c.minY || 0.2 > c.maxY) continue;
+        if (nx + r > c.minX && nx - r < c.maxX && nz + r > c.minZ && nz - r < c.maxZ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function updatePlayer(dt) {
+      if (!isPlaying || isPaused || modalOpen || transitionActive) return;
+
+      const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+      const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+      const move = new THREE.Vector3();
+
+      if (player.keys['KeyW'] || player.keys['ArrowUp']) move.add(forward);
+      if (player.keys['KeyS'] || player.keys['ArrowDown']) move.sub(forward);
+      if (player.keys['KeyD'] || player.keys['ArrowRight']) move.add(right);
+      if (player.keys['KeyA'] || player.keys['ArrowLeft']) move.sub(right);
+
+      const running = !!(player.keys['ShiftLeft'] || player.keys['ShiftRight']);
+      const moving = move.lengthSq() > 0.001;
+      audio.playFootstep(dt, moving, running);
+
+      if (moving) {
+        move.normalize();
+        const speed = running ? player.runSpeed : player.walkSpeed;
+        const stepX = move.x * speed * dt;
+        const stepZ = move.z * speed * dt;
+
+        if (!checkCollision(player.pos.x + stepX, player.pos.z)) {
+          player.pos.x += stepX;
+        }
+        if (!checkCollision(player.pos.x, player.pos.z + stepZ)) {
+          player.pos.z += stepZ;
+        }
+      }
+
+      camera.position.copy(player.pos);
+      camera.rotation.y = player.yaw;
+      camera.rotation.x = player.pitch;
+
+      detectRoom();
+      updateRaycast();
+    }
+
+    function detectRoom() {
+      const px = player.pos.x;
+      const pz = player.pos.z;
+      for (let i = 0; i < ROOMS_DATA.length; i++) {
+        const rm = ROOMS_DATA[i];
+        const b = rm.bounds;
+        if (px >= b.minX && px <= b.maxX && pz >= b.minZ && pz <= b.maxZ) {
+          if (currentRoom.id !== rm.id) {
+            currentRoom = rm;
+            document.getElementById('hud-room-ar').textContent = rm.nameAr;
+            document.getElementById('hud-room-en').textContent = rm.nameEn;
+            if (!tourActive) {
+              document.getElementById('objective-text').textContent = rm.summary;
+            }
+          }
+          break;
+        }
+      }
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const centerVec = new THREE.Vector2(0, 0);
+
+    function updateRaycast() {
+      raycaster.setFromCamera(centerVec, camera);
+      const hits = raycaster.intersectObjects(interactables, false);
+      let found = null;
+      if (hits.length > 0 && hits[0].distance <= 4.4) {
+        found = hits[0].object;
+      }
+
+      const promptEl = document.getElementById('interact-prompt');
+      const promptText = document.getElementById('interact-text');
+      const crosshair = document.getElementById('crosshair');
+
+      if (found) {
+        currentTarget = found;
+        crosshair.classList.add('target');
+        const ud = found.userData;
+        if (ud.interactType === 'door') {
+          promptText.textContent = ud.door.isOpen ? `اضغط E لإغلاق الباب (${ud.door.labelAr})` : `اضغط E لفتح الباب (${ud.door.labelAr})`;
+        } else if (ud.interactType === 'quiz') {
+          promptText.textContent = 'اضغط E لبدء الاختبار المعرفي (15 سؤالاً)';
+        } else if (ud.interactType === 'demo') {
+          promptText.textContent = `اضغط E لتشغيل التجربة: ${ud.exhibit.nameAr}`;
+        } else if (ud.interactType === 'exhibit') {
+          promptText.textContent = `اضغط E لاستكشاف: ${ud.exhibit.nameAr}`;
+        }
+        promptEl.classList.add('visible');
+      } else {
+        currentTarget = null;
+        crosshair.classList.remove('target');
+        promptEl.classList.remove('visible');
+      }
+    }
+
+    function handleInteract() {
+      if (!currentTarget || modalOpen || isPaused) return;
+      const ud = currentTarget.userData;
+      if (ud.interactType === 'door') {
+        const d = ud.door;
+        d.isOpen = !d.isOpen;
+        d.targetAngle = d.isOpen ? Math.PI / 2 : 0;
+        audio.playDoor(d.isOpen);
+        updateRaycast();
+      } else if (ud.interactType === 'quiz') {
+        audio.playClick();
+        openQuizModal();
+      } else if (ud.interactType === 'exhibit') {
+        audio.playClick();
+        openExhibitModal(ud.exhibit);
+      } else if (ud.interactType === 'demo') {
+        audio.playClick();
+        openDemoModal(ud.exhibit);
+      }
+    }
+
+    function updateDoorsAndDemos(dt, elapsed) {
+      doors.forEach(d => {
+        const diff = d.targetAngle - d.angle;
+        if (Math.abs(diff) > 0.005) {
+          d.angle += diff * Math.min(1, dt * 6);
+          d.hingePivot.rotation.y = d.angle;
+        }
+      });
+
+      if (demoState.gears.running) {
+        demoState.gears.meshes.forEach(item => {
+          item.mesh.rotation.z += dt * 1.8 * demoState.gears.speed * demoState.gears.dir * item.ratio;
+        });
+      }
+
+      if (demoState.robotarm.pivots.basePivot) {
+        const p = demoState.robotarm.pivots;
+        if (demoState.robotarm.auto) {
+          p.basePivot.rotation.y = Math.sin(elapsed * 0.9) * 0.9;
+          p.shoulderPivot.rotation.z = 0.35 + Math.sin(elapsed * 1.4) * 0.25;
+          p.elbowPivot.rotation.z = -0.65 + Math.cos(elapsed * 1.4) * 0.35;
+        } else {
+          p.basePivot.rotation.y = THREE.MathUtils.degToRad(demoState.robotarm.base);
+          p.shoulderPivot.rotation.z = THREE.MathUtils.degToRad(demoState.robotarm.shoulder);
+          p.elbowPivot.rotation.z = THREE.MathUtils.degToRad(demoState.robotarm.elbow);
+        }
+      }
+
+      if (demoState.solar.panelPivot) {
+        const deg = demoState.solar.tracking ? (Math.sin(elapsed * 0.5) * 30 + 35) : demoState.solar.angle;
+        demoState.solar.panelPivot.rotation.z = THREE.MathUtils.degToRad(deg - 35);
+        demoState.solar.rayMesh.visible = demoState.solar.active;
+      }
+
+      animatedObjects.forEach(fn => fn(elapsed));
+
+      if (tourBeacon && tourBeacon.visible) {
+        tourBeacon.rotation.y = elapsed * 1.5;
+        tourBeacon.position.y = 2.6 + Math.sin(elapsed * 2.5) * 0.2;
+      }
+    }
+
+    function openModal(title, subtitle, html) {
+      modalOpen = true;
+      if (document.pointerLockElement) document.exitPointerLock();
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-subtitle').textContent = subtitle;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      modalOpen = false;
+      document.getElementById('modal-backdrop').classList.remove('open');
+      if (isPlaying && !isPaused) {
+        requestLock();
+      }
+    }
+
+    function openExhibitModal(ex) {
+      const html = `
+        <div class="info-grid">
+          <div class="info-chip">
+            <div class="info-chip-label">الفترة التاريخية</div>
+            <div class="info-chip-val">${ex.period}</div>
+          </div>
+          <div class="info-chip">
+            <div class="info-chip-label">الإسناد التاريخي / المخترع</div>
+            <div class="info-chip-val">${ex.inventor}</div>
+          </div>
+        </div>
+        <div class="info-section">
+          <h4>كيف يعمل الاختراع؟</h4>
+          <p>${ex.how}</p>
+        </div>
+        <div class="info-section">
+          <h4>أثره في الحضارة البشرية</h4>
+          <p>${ex.impact}</p>
+        </div>
+      `;
+      openModal(ex.nameAr, ex.nameEn, html);
+    }
+
+    function openDemoModal(ex) {
+      let controlsHtml = '';
+      if (ex.isDemo === 'gears') {
+        controlsHtml = `
+          <div class="demo-controls">
+            <div class="demo-row">
+              <label>حالة المنظومة:</label>
+              <button class="btn btn-primary btn-sm" id="d-gears-toggle">${demoState.gears.running ? 'إيقاف التروس' : 'تشغيل التروس'}</button>
+              <button class="btn btn-secondary btn-sm" id="d-gears-dir">عكس الاتجاه</button>
+            </div>
+            <div class="demo-row">
+              <label>سرعة الدوران: <span id="d-gears-speed-val">${demoState.gears.speed.toFixed(1)}x</span></label>
+              <input type="range" id="d-gears-speed" min="0.2" max="3.0" step="0.2" value="${demoState.gears.speed}" />
+            </div>
+          </div>
+        `;
+      } else if (ex.isDemo === 'circuit') {
+        const watts = demoState.circuit.closed ? Math.round((demoState.circuit.voltage * demoState.circuit.voltage) / 10) : 0;
+        controlsHtml = `
+          <div class="demo-controls">
+            <div class="demo-row">
+              <label>مفتاح الدائرة الكهربائية:</label>
+              <button class="btn btn-primary btn-sm" id="d-circuit-toggle">${demoState.circuit.closed ? 'فتح المفتاح (إطفاء)' : 'إغلاق المفتاح (إضاءة)'}</button>
+            </div>
+            <div class="demo-row">
+              <label>الجهد الكهربائي: <span id="d-circuit-volt-val">${demoState.circuit.voltage}V</span> | القدرة: <span id="d-circuit-watt">${watts}W</span></label>
+              <input type="range" id="d-circuit-volt" min="3" max="15" step="1" value="${demoState.circuit.voltage}" />
+            </div>
+          </div>
+        `;
+      } else if (ex.isDemo === 'computer') {
+        controlsHtml = `
+          <div class="demo-controls">
+            <div class="comp-tabs">
+              <button class="comp-tab active" data-comp="cpu">المعالج (CPU)</button>
+              <button class="comp-tab" data-comp="ram">الذاكرة (RAM)</button>
+              <button class="comp-tab" data-comp="motherboard">اللوحة الأم</button>
+              <button class="comp-tab" data-comp="gpu">بطاقة الرسوميات (GPU)</button>
+              <button class="comp-tab" data-comp="storage">وحدة التخزين (SSD)</button>
+            </div>
+            <div id="d-comp-desc" style="font-size:0.95rem;line-height:1.7;color:#e2e8f0;padding-top:6px;">
+              <strong>وحدة المعالجة المركزية (CPU):</strong> عقل الحاسوب الذي ينفذ العمليات الحسابية والمنطقية ويدير تدفق التعليمات بسرعة مليارات العمليات في الثانية.
+            </div>
+          </div>
+        `;
+      } else if (ex.isDemo === 'robotarm') {
+        controlsHtml = `
+          <div class="demo-controls">
+            <div class="demo-row">
+              <label>وضع التشغيل:</label>
+              <button class="btn btn-primary btn-sm" id="d-arm-auto">${demoState.robotarm.auto ? 'التبديل للتحكم اليدوي' : 'تشغيل الحركة التلقائية'}</button>
+            </div>
+            <div class="demo-row">
+              <label>دوران القاعدة: <span id="d-arm-base-v">${demoState.robotarm.base}°</span></label>
+              <input type="range" id="d-arm-base" min="-120" max="120" value="${demoState.robotarm.base}" />
+            </div>
+            <div class="demo-row">
+              <label>مفصل الكتف: <span id="d-arm-sh-v">${demoState.robotarm.shoulder}°</span></label>
+              <input type="range" id="d-arm-sh" min="-45" max="60" value="${demoState.robotarm.shoulder}" />
+            </div>
+            <div class="demo-row">
+              <label>مفصل المرفق: <span id="d-arm-el-v">${demoState.robotarm.elbow}°</span></label>
+              <input type="range" id="d-arm-el" min="-90" max="45" value="${demoState.robotarm.elbow}" />
+            </div>
+          </div>
+        `;
+      } else if (ex.isDemo === 'solar') {
+        const eff = demoState.solar.active ? Math.round(100 - Math.abs(demoState.solar.angle - 45) * 1.1) : 0;
+        controlsHtml = `
+          <div class="demo-controls">
+            <div class="demo-row">
+              <label>الإشعاع الشمسي:</label>
+              <button class="btn btn-primary btn-sm" id="d-solar-toggle">${demoState.solar.active ? 'إيقاف المحاكاة' : 'تفعيل الإشعاع الشمسي'}</button>
+              <button class="btn btn-secondary btn-sm" id="d-solar-track">${demoState.solar.tracking ? 'إيقاف التتبع التلقائي' : 'تفعيل التتبع التلقائي'}</button>
+            </div>
+            <div class="demo-row">
+              <label>زاوية اللوح: <span id="d-solar-ang-v">${demoState.solar.angle}°</span> | الكفاءة: <span id="d-solar-eff">${eff}%</span></label>
+              <input type="range" id="d-solar-ang" min="10" max="80" value="${demoState.solar.angle}" />
+            </div>
+          </div>
+        `;
+      }
+
+      const html = `
+        ${controlsHtml}
+        <div class="info-section">
+          <h4>الشرح العلمي للتجربة</h4>
+          <p>${ex.how}</p>
+        </div>
+        <div class="info-section">
+          <h4>الأهمية التطبيقية</h4>
+          <p>${ex.impact}</p>
+        </div>
+      `;
+      openModal(ex.nameAr, ex.nameEn, html);
+      bindDemoHandlers(ex.isDemo);
+    }
+
+    function bindDemoHandlers(demoKey) {
+      if (demoKey === 'gears') {
+        document.getElementById('d-gears-toggle').onclick = e => {
+          demoState.gears.running = !demoState.gears.running;
+          e.target.textContent = demoState.gears.running ? 'إيقاف التروس' : 'تشغيل التروس';
+          audio.playClick();
+        };
+        document.getElementById('d-gears-dir').onclick = () => {
+          demoState.gears.dir *= -1;
+          audio.playClick();
+        };
+        document.getElementById('d-gears-speed').oninput = e => {
+          demoState.gears.speed = parseFloat(e.target.value);
+          document.getElementById('d-gears-speed-val').textContent = demoState.gears.speed.toFixed(1) + 'x';
+        };
+      } else if (demoKey === 'circuit') {
+        const updateBulb = () => {
+          const on = demoState.circuit.closed;
+          const v = demoState.circuit.voltage;
+          if (demoState.circuit.bulbMat) {
+            demoState.circuit.bulbMat.emissiveIntensity = on ? (v / 6) : 0.05;
+            demoState.circuit.bulbLight.intensity = on ? (v / 4.5) : 0;
+          }
+          document.getElementById('d-circuit-volt-val').textContent = v + 'V';
+          document.getElementById('d-circuit-watt').textContent = (on ? Math.round((v * v) / 10) : 0) + 'W';
+        };
+        document.getElementById('d-circuit-toggle').onclick = e => {
+          demoState.circuit.closed = !demoState.circuit.closed;
+          e.target.textContent = demoState.circuit.closed ? 'فتح المفتاح (إطفاء)' : 'إغلاق المفتاح (إضاءة)';
+          audio.playClick();
+          updateBulb();
+        };
+        document.getElementById('d-circuit-volt').oninput = e => {
+          demoState.circuit.voltage = parseInt(e.target.value, 10);
+          updateBulb();
+        };
+      } else if (demoKey === 'computer') {
+        const descs = {
+          cpu: '<strong>وحدة المعالجة المركزية (CPU):</strong> عقل الحاسوب الذي ينفذ العمليات الحسابية والمنطقية ويدير تدفق التعليمات.',
+          ram: '<strong>الذاكرة العشوائية (RAM):</strong> مساحة عمل فائقة السرعة تحفظ البيانات النشطة مؤقتاً أثناء تشغيل البرامج.',
+          motherboard: '<strong>اللوحة الأم (Motherboard):</strong> اللوحة الإلكترونية الرئيسية التي تربط جميع المكونات وتنقل البيانات والطاقة بينها.',
+          gpu: '<strong>بطاقة الرسوميات (GPU):</strong> معالج متخصص في العمليات المتوازية ورسم المشاهد ثلاثية الأبعاد والذكاء الاصطناعي.',
+          storage: '<strong>وحدة التخزين الدائمة (SSD):</strong> تحفظ نظام التشغيل والملفات بشكل دائم حتى بعد إيقاف تشغيل الحاسوب.'
+        };
+        document.querySelectorAll('.comp-tab').forEach(btn => {
+          btn.onclick = () => {
+            document.querySelectorAll('.comp-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const key = btn.getAttribute('data-comp');
+            document.getElementById('d-comp-desc').innerHTML = descs[key];
+            Object.entries(demoState.computer.parts).forEach(([k, mesh]) => {
+              if (mesh && mesh.material && mesh.material.emissive) {
+                mesh.material.emissiveIntensity = k === key ? 1.8 : 0.4;
+              }
+            });
+            audio.playClick();
+          };
+        });
+      } else if (demoKey === 'robotarm') {
+        document.getElementById('d-arm-auto').onclick = e => {
+          demoState.robotarm.auto = !demoState.robotarm.auto;
+          e.target.textContent = demoState.robotarm.auto ? 'التبديل للتحكم اليدوي' : 'تشغيل الحركة التلقائية';
+          audio.playClick();
+        };
+        document.getElementById('d-arm-base').oninput = e => {
+          demoState.robotarm.auto = false;
+          demoState.robotarm.base = parseInt(e.target.value, 10);
+          document.getElementById('d-arm-base-v').textContent = demoState.robotarm.base + '°';
+        };
+        document.getElementById('d-arm-sh').oninput = e => {
+          demoState.robotarm.auto = false;
+          demoState.robotarm.shoulder = parseInt(e.target.value, 10);
+          document.getElementById('d-arm-sh-v').textContent = demoState.robotarm.shoulder + '°';
+        };
+        document.getElementById('d-arm-el').oninput = e => {
+          demoState.robotarm.auto = false;
+          demoState.robotarm.elbow = parseInt(e.target.value, 10);
+          document.getElementById('d-arm-el-v').textContent = demoState.robotarm.elbow + '°';
+        };
+      } else if (demoKey === 'solar') {
+        const updateSolar = () => {
+          const eff = demoState.solar.active ? Math.max(15, Math.round(100 - Math.abs(demoState.solar.angle - 45) * 1.1)) : 0;
+          document.getElementById('d-solar-ang-v').textContent = demoState.solar.angle + '°';
+          document.getElementById('d-solar-eff').textContent = eff + '%';
+        };
+        document.getElementById('d-solar-toggle').onclick = e => {
+          demoState.solar.active = !demoState.solar.active;
+          e.target.textContent = demoState.solar.active ? 'إيقاف المحاكاة' : 'تفعيل الإشعاع الشمسي';
+          audio.playClick();
+          updateSolar();
+        };
+        document.getElementById('d-solar-track').onclick = e => {
+          demoState.solar.tracking = !demoState.solar.tracking;
+          e.target.textContent = demoState.solar.tracking ? 'إيقاف التتبع التلقائي' : 'تفعيل التتبع التلقائي';
+          audio.playClick();
+        };
+        document.getElementById('d-solar-ang').oninput = e => {
+          demoState.solar.tracking = false;
+          demoState.solar.angle = parseInt(e.target.value, 10);
+          updateSolar();
+        };
+      }
+    }
+
+    let quizState = { index: 0, score: 0, answered: false };
+
+    function openQuizModal() {
+      quizState = { index: 0, score: 0, answered: false };
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      if (quizState.index >= QUIZ_QUESTIONS.length) {
+        const pct = Math.round((quizState.score / QUIZ_QUESTIONS.length) * 100);
+        const html = `
+          <div style="text-align:center;padding:16px 0;">
+            <div style="font-size:3rem;font-weight:900;color:var(--cyan);">${quizState.score} / ${QUIZ_QUESTIONS.length}</div>
+            <div style="font-size:1.2rem;margin:8px 0 16px;">نسبة النجاح: ${pct}%</div>
+            <p style="color:var(--silver);margin-bottom:24px;">
+              ${pct >= 80 ? 'أداء متميز! أنت مستكشف خبير في تاريخ الاختراعات والتكنولوجيا.' : 'رحلة معرفية رائعة! يمكنك استكشاف القاعات مجدداً وإعادة المحاولة لتحقيق علامة أعلى.'}
+            </p>
+            <button class="btn btn-primary" id="btn-quiz-restart">إعادة الاختبار</button>
+          </div>
+        `;
+        openModal('نتيجة الاختبار المعرفي', 'متحف الاختراعات والتكنولوجيا — INNOVATION WORLD', html);
+        document.getElementById('btn-quiz-restart').onclick = openQuizModal;
+        return;
+      }
+
+      const q = QUIZ_QUESTIONS[quizState.index];
+      const optsHtml = q.opts.map((opt, idx) => `<button class="quiz-option" data-idx="${idx}">${opt}</button>`).join('');
+      const html = `
+        <div style="display:flex;justify-content:space-between;color:var(--cyan);font-weight:700;margin-bottom:12px;">
+          <span>السؤال ${quizState.index + 1} من ${QUIZ_QUESTIONS.length}</span>
+          <span>النتيجة الحالية: ${quizState.score}</span>
+        </div>
+        <h4 style="font-size:1.15rem;margin-bottom:16px;line-height:1.6;">${q.q}</h4>
+        <div id="quiz-opts">${optsHtml}</div>
+        <div id="quiz-fb" class="quiz-feedback" style="display:none;"></div>
+        <div style="margin-top:16px;text-align:left;">
+          <button class="btn btn-primary btn-sm" id="btn-quiz-next" style="display:none;">السؤال التالي</button>
+        </div>
+      `;
+      openModal('الاختبار المعرفي التفاعلي', 'تاريخ الاختراعات والتكنولوجيا', html);
+      quizState.answered = false;
+
+      document.querySelectorAll('.quiz-option').forEach(btn => {
+        btn.onclick = () => {
+          if (quizState.answered) return;
+          quizState.answered = true;
+          const chosen = parseInt(btn.getAttribute('data-idx'), 10);
+          const allBtns = document.querySelectorAll('.quiz-option');
+          allBtns.forEach(b => b.disabled = true);
+          if (chosen === q.ans) {
+            btn.classList.add('correct');
+            quizState.score++;
+            audio.playSuccess();
+          } else {
+            btn.classList.add('wrong');
+            allBtns[q.ans].classList.add('correct');
+            audio.playTone(180, 0.2, 'sawtooth', 0.08);
+          }
+          const fb = document.getElementById('quiz-fb');
+          fb.style.display = 'block';
+          fb.innerHTML = `<strong>التفسير العلمي:</strong> ${q.exp}`;
+          document.getElementById('btn-quiz-next').style.display = 'inline-flex';
+        };
+      });
+
+      document.getElementById('btn-quiz-next').onclick = () => {
+        quizState.index++;
+        renderQuizQuestion();
+      };
+    }
+
+    function drawMuseumMap(canvas, showLabels) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#050b1a';
+      ctx.fillRect(0, 0, w, h);
+
+      const mapX = x => ((x + 36) / 72) * (w - 20) + 10;
+      const mapZ = z => ((z + 34) / 80) * (h - 20) + 10;
+
+      ROOMS_DATA.forEach(rm => {
+        const x1 = mapX(rm.bounds.minX);
+        const x2 = mapX(rm.bounds.maxX);
+        const z1 = mapZ(rm.bounds.minZ);
+        const z2 = mapZ(rm.bounds.maxZ);
+        ctx.fillStyle = currentRoom.id === rm.id ? 'rgba(34, 211, 238, 0.28)' : 'rgba(30, 41, 59, 0.65)';
+        ctx.strokeStyle = currentRoom.id === rm.id ? '#22d3ee' : 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = currentRoom.id === rm.id ? 2 : 1;
+        ctx.fillRect(x1, z1, x2 - x1, z2 - z1);
+        ctx.strokeRect(x1, z1, x2 - x1, z2 - z1);
+
+        if (showLabels) {
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 11px Cairo, Tahoma, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(rm.nameAr.replace(/القاعة \d+: /, ''), (x1 + x2) / 2, (z1 + z2) / 2);
+        }
+      });
+
+      if (tourActive) {
+        ctx.strokeStyle = '#a78bfa';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        TOUR_STOPS.forEach((st, i) => {
+          const ex = EXHIBITS_CATALOG.find(e => e.id === st.exhibitId);
+          if (ex) {
+            if (i === 0) ctx.moveTo(mapX(ex.x), mapZ(ex.z));
+            else ctx.lineTo(mapX(ex.x), mapZ(ex.z));
+          }
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      doors.forEach(d => {
+        ctx.fillStyle = d.isOpen ? '#10b981' : '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(mapX(d.worldPos.x), mapZ(d.worldPos.z), showLabels ? 4 : 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const px = mapX(player.pos.x);
+      const pz = mapZ(player.pos.z);
+      ctx.save();
+      ctx.translate(px, pz);
+      ctx.rotate(-player.yaw);
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath();
+      ctx.moveTo(0, showLabels ? -9 : -6);
+      ctx.lineTo(showLabels ? 6 : 4, showLabels ? 7 : 5);
+      ctx.lineTo(showLabels ? -6 : -4, showLabels ? 7 : 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function openFullMapModal() {
+      const html = `
+        <canvas id="fullmap-canvas" width="600" height="460"></canvas>
+        <div class="map-legend">
+          <span><span class="legend-dot" style="background:#22d3ee;"></span>موقعك الحالي</span>
+          <span><span class="legend-dot" style="background:#10b981;"></span>باب مفتوح</span>
+          <span><span class="legend-dot" style="background:#f59e0b;"></span>باب مغلق</span>
+          <span><span class="legend-dot" style="background:#a78bfa;"></span>مسار الجولة الإرشادية</span>
+        </div>
+      `;
+      openModal('خريطة متحف الاختراعات والتكنولوجيا', 'تخطيط معماري متصل لجميع القاعات السبع', html);
+      drawMuseumMap(document.getElementById('fullmap-canvas'), true);
+    }
+
+    function updateTourUI() {
+      const bar = document.getElementById('tour-bar');
+      if (!tourActive) {
+        bar.style.display = 'none';
+        tourBeacon.visible = false;
+        document.getElementById('objective-title').textContent = 'الاستكشاف الحر';
+        document.getElementById('objective-text').textContent = currentRoom.summary;
+        return;
+      }
+      bar.style.display = 'flex';
+      const stop = TOUR_STOPS[tourIndex];
+      const ex = EXHIBITS_CATALOG.find(e => e.id === stop.exhibitId);
+      document.getElementById('objective-title').textContent = stop.title;
+      document.getElementById('objective-text').textContent = stop.desc;
+      document.getElementById('tour-progress').textContent = `${tourIndex + 1} / ${TOUR_STOPS.length}`;
+      if (ex) {
+        tourBeacon.position.set(ex.x, 2.6, ex.z);
+        tourBeacon.visible = true;
+      }
+    }
+
+    function requestLock() {
+      try {
+        document.body.requestPointerLock();
+      } catch (e) {}
+    }
+
+    function enterMuseum() {
+      audio.init();
+      audio.playSuccess();
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('hud').classList.add('active');
+      isPlaying = true;
+      isPaused = false;
+      transitionActive = true;
+      transitionT = 0;
+      requestLock();
+    }
+
+    function togglePause(forceState) {
+      isPaused = typeof forceState === 'boolean' ? forceState : !isPaused;
+      const overlay = document.getElementById('pause-overlay');
+      if (isPaused) {
+        overlay.classList.add('open');
+        if (document.pointerLockElement) document.exitPointerLock();
+      } else {
+        overlay.classList.remove('open');
+        if (!modalOpen) requestLock();
+      }
+    }
+
+    function bindEvents() {
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      document.addEventListener('pointerlockchange', () => {
+        isPointerLocked = document.pointerLockElement === document.body;
+        if (!isPointerLocked && isPlaying && !modalOpen && !transitionActive) {
+          togglePause(true);
+        }
+      });
+
+      document.addEventListener('mousemove', e => {
+        if (!isPointerLocked || isPaused || modalOpen || !isPlaying) return;
+        player.yaw -= e.movementX * 0.0022;
+        player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * 0.0022));
+      });
+
+      window.addEventListener('keydown', e => {
+        player.keys[e.code] = true;
+        if (!isPlaying) return;
+        if (e.code === 'KeyE') {
+          if (modalOpen) closeModal();
+          else handleInteract();
+        } else if (e.code === 'KeyM') {
+          if (modalOpen) closeModal();
+          else openFullMapModal();
+        } else if (e.code === 'Escape') {
+          if (modalOpen) closeModal();
+        }
+      });
+
+      window.addEventListener('keyup', e => {
+        player.keys[e.code] = false;
+      });
+
+      document.getElementById('btn-enter-museum').onclick = enterMuseum;
+
+      document.getElementById('btn-about-museum').onclick = () => {
+        openModal('نبذة عن المتحف', 'INNOVATION WORLD — متحف الاختراعات والتكنولوجيا', `
+          <div class="info-section">
+            <h4>رؤية المشروع</h4>
+            <p>يُعد متحف <strong>INNOVATION WORLD</strong> تجربة معمارية وتعليمية ثلاثية الأبعاد تهدف إلى توثيق رحلة الإبداع البشري من العجلة والمزولة الشمسية وصولاً إلى الذكاء الاصطناعي واستكشاف الفضاء.</p>
+          </div>
+          <div class="info-section">
+            <h4>تطوير المشروع</h4>
+            <p>تم تصميم وتطوير هذا المتحف الافتراضي التفاعلي بواسطة <strong>منه الله أحمد حسني (Menna Allah Ahmed Hosny)</strong> ليجمع بين الواقعية المعمارية والتجارب العلمية الحية باللغة العربية.</p>
+          </div>
+        `);
+      };
+
+      const showControls = () => {
+        openModal('طريقة التحكم والاستكشاف', 'إرشادات الزائر على الحاسوب المكتبي', `
+          <div class="info-grid">
+            <div class="info-chip"><div class="info-chip-label">W / A / S / D</div><div class="info-chip-val">المشي للأمام والخلف والجانبين</div></div>
+            <div class="info-chip"><div class="info-chip-label">SHIFT</div><div class="info-chip-val">الجري السريع</div></div>
+            <div class="info-chip"><div class="info-chip-label">حركة الفأرة</div><div class="info-chip-val">النظر حولك بمنظور الشخص الأول</div></div>
+            <div class="info-chip"><div class="info-chip-label">مفتاح E</div><div class="info-chip-val">فتح وإغلاق الأبواب والتفاعل مع المعروضات</div></div>
+            <div class="info-chip"><div class="info-chip-label">مفتاح M</div><div class="info-chip-val">فتح خريطة المتحف الكاملة</div></div>
+            <div class="info-chip"><div class="info-chip-label">مفتاح ESC</div><div class="info-chip-val">إيقاف الجولة مؤقتاً وتحرير الفأرة</div></div>
+          </div>
+        `);
+      };
+
+      document.getElementById('btn-controls-guide').onclick = showControls;
+      document.getElementById('btn-pause-controls').onclick = showControls;
+      document.getElementById('btn-modal-close').onclick = closeModal;
+
+      document.getElementById('btn-resume').onclick = () => togglePause(false);
+      document.getElementById('btn-hud-pause').onclick = () => togglePause(true);
+      document.getElementById('btn-hud-map').onclick = openFullMapModal;
+      document.getElementById('minimap-card').onclick = openFullMapModal;
+      document.getElementById('btn-pause-map').onclick = () => { togglePause(false); openFullMapModal(); };
+
+      document.getElementById('btn-hud-quiz').onclick = openQuizModal;
+      document.getElementById('btn-pause-quiz').onclick = () => { togglePause(false); openQuizModal(); };
+
+      document.getElementById('btn-hud-tour').onclick = () => {
+        tourActive = !tourActive;
+        audio.playClick();
+        updateTourUI();
+      };
+      document.getElementById('btn-tour-next').onclick = () => {
+        tourIndex = (tourIndex + 1) % TOUR_STOPS.length;
+        audio.playClick();
+        updateTourUI();
+      };
+      document.getElementById('btn-tour-prev').onclick = () => {
+        tourIndex = (tourIndex - 1 + TOUR_STOPS.length) % TOUR_STOPS.length;
+        audio.playClick();
+        updateTourUI();
+      };
+
+      document.getElementById('btn-hud-audio').onclick = e => {
+        audio.init();
+        const muted = audio.toggleMute();
+        e.target.textContent = muted ? 'الصوت: صامت' : 'الصوت: يعمل';
+      };
+
+      document.getElementById('volume-slider').oninput = e => {
+        audio.init();
+        audio.setVolume(e.target.value);
+      };
+
+      document.getElementById('btn-hud-fullscreen').onclick = () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      };
+
+      const exitToMenu = () => {
+        isPlaying = false;
+        isPaused = false;
+        modalOpen = false;
+        if (document.pointerLockElement) document.exitPointerLock();
+        document.getElementById('pause-overlay').classList.remove('open');
+        document.getElementById('modal-backdrop').classList.remove('open');
+        document.getElementById('hud').classList.remove('active');
+        document.getElementById('start-screen').classList.remove('hidden');
+        player.pos.set(0, 1.7, 36);
+        player.yaw = 0;
+        player.pitch = 0;
+      };
+
+      document.getElementById('btn-hud-exit').onclick = exitToMenu;
+      document.getElementById('btn-pause-exit').onclick = exitToMenu;
+    }
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      if (!isPlaying) {
+        camera.position.set(Math.sin(elapsed * 0.16) * 14, 5.2 + Math.sin(elapsed * 0.25) * 0.6, 38 + Math.cos(elapsed * 0.16) * 3);
+        camera.lookAt(0, 4.5, 22);
+      } else if (transitionActive) {
+        transitionT += dt * 1.1;
+        const startPos = new THREE.Vector3(0, 5.0, 40);
+        const endPos = new THREE.Vector3(0, 1.7, 32);
+        camera.position.lerpVectors(startPos, endPos, Math.min(1, transitionT));
+        camera.lookAt(0, 3.0, 22);
+        if (transitionT >= 1) {
+          transitionActive = false;
+          player.pos.copy(endPos);
+          player.yaw = 0;
+          player.pitch = 0;
+        }
+      } else {
+        updatePlayer(dt);
+      }
+
+      updateDoorsAndDemos(dt, elapsed);
+
+      if (isPlaying) {
+        drawMuseumMap(document.getElementById('minimap-canvas'), false);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = () => {
+      initScene();
+      bindEvents();
+      animate();
+    };
+  </script>
+</body>
+</html>
